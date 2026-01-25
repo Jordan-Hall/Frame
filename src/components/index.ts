@@ -15,3 +15,4 @@ export { WeatherOverlay } from './WeatherOverlay';
 export { CaptionOverlay } from './CaptionOverlay';
 export { PhotoInfoOverlay } from './PhotoInfoOverlay';
 export { MediaViewer } from './MediaViewer';
+export { SlideshowOverlay, SlideshowOverlayCompact } from './SlideshowOverlay';

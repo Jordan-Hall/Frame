@@ -13,3 +13,7 @@ export { ScheduleSettingsScreen } from './ScheduleSettingsScreen';
 export { InviteCodeScreen } from './InviteCodeScreen';
 export { PrivacySettingsScreen } from './PrivacySettingsScreen';
 export { PrivateAlbumScreen } from './PrivateAlbumScreen';
+export { MediaDetailScreen } from './MediaDetailScreen';
+export { FriendsScreen } from './FriendsScreen';
+export { FrameProfileScreen } from './FrameProfileScreen';
+export { AboutScreen } from './AboutScreen';

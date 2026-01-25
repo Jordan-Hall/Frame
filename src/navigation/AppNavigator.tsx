@@ -23,6 +23,10 @@ import {
   InviteCodeScreen,
   PrivacySettingsScreen,
   PrivateAlbumScreen,
+  MediaDetailScreen,
+  FriendsScreen,
+  FrameProfileScreen,
+  AboutScreen,
 } from '../screens';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -128,6 +132,17 @@ export function AppNavigator() {
         <Stack.Screen name="InviteCode" component={InviteCodeScreen} />
         <Stack.Screen name="PrivacySettings" component={PrivacySettingsScreen} />
         <Stack.Screen name="PrivateAlbum" component={PrivateAlbumScreen} />
+        <Stack.Screen
+          name="MediaDetail"
+          component={MediaDetailScreen}
+          options={{
+            animation: 'fade',
+            gestureEnabled: true,
+          }}
+        />
+        <Stack.Screen name="Friends" component={FriendsScreen} />
+        <Stack.Screen name="FrameProfile" component={FrameProfileScreen} />
+        <Stack.Screen name="About" component={AboutScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

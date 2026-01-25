@@ -1,0 +1,769 @@
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  Dimensions,
+  StatusBar,
+  Platform,
+  Alert,
+  ScrollView,
+  Share,
+  Animated,
+} from 'react-native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
+import { Video, ResizeMode } from 'expo-av';
+import {
+  GestureHandlerRootView,
+  PinchGestureHandler,
+  PanGestureHandler,
+  TapGestureHandler,
+  State,
+} from 'react-native-gesture-handler';
+import { useAppStore } from '../store/useAppStore';
+import { RootStackParamList, MediaItem } from '../types';
+import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
+import { useTVDetection } from '../hooks/useTVDetection';
+import { TVFocusable } from '../components';
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+type MediaDetailRouteProp = RouteProp<RootStackParamList, 'MediaDetail'>;
+
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+const REACTION_EMOJIS = ['❤️', '😍', '😂', '😮', '👍', '🎉'];
+
+export function MediaDetailScreen() {
+  const navigation = useNavigation<NavigationProp>();
+  const route = useRoute<MediaDetailRouteProp>();
+  const { mediaId, albumId } = route.params;
+  const { isTV } = useTVDetection();
+
+  const {
+    albums,
+    toggleFavorite,
+    toggleHideMedia,
+    addReaction,
+    removeReaction,
+    updateCaption,
+    removeMediaFromAlbum,
+    moveToPrivateAlbum,
+    deviceInfo,
+  } = useAppStore();
+
+  const album = albums.find((a) => a.id === albumId);
+  const mediaIndex = album?.photos.findIndex((p) => p.id === mediaId) ?? -1;
+  const media = album?.photos[mediaIndex];
+  const visiblePhotos = album?.photos.filter((p) => !p.isHidden) ?? [];
+
+  const [showControls, setShowControls] = useState(true);
+  const [showReactions, setShowReactions] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(
+    visiblePhotos.findIndex((p) => p.id === mediaId) ?? 0
+  );
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+
+  const videoRef = useRef<Video>(null);
+  const controlsOpacity = useRef(new Animated.Value(1)).current;
+  const scale = useRef(new Animated.Value(1)).current;
+  const translateX = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(0)).current;
+  const hideControlsTimer = useRef<NodeJS.Timeout | null>(null);
+
+  const currentMedia = visiblePhotos[currentIndex];
+
+  useEffect(() => {
+    StatusBar.setHidden(true);
+    return () => {
+      StatusBar.setHidden(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    resetHideTimer();
+    return () => {
+      if (hideControlsTimer.current) {
+        clearTimeout(hideControlsTimer.current);
+      }
+    };
+  }, []);
+
+  const resetHideTimer = useCallback(() => {
+    if (hideControlsTimer.current) {
+      clearTimeout(hideControlsTimer.current);
+    }
+    setShowControls(true);
+    Animated.timing(controlsOpacity, {
+      toValue: 1,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
+
+    hideControlsTimer.current = setTimeout(() => {
+      Animated.timing(controlsOpacity, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }).start(() => setShowControls(false));
+    }, 3000);
+  }, [controlsOpacity]);
+
+  const handleTap = useCallback(() => {
+    if (showControls) {
+      Animated.timing(controlsOpacity, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start(() => setShowControls(false));
+    } else {
+      resetHideTimer();
+    }
+  }, [showControls, controlsOpacity, resetHideTimer]);
+
+  const handleDoubleTap = useCallback(() => {
+    if (currentMedia) {
+      toggleFavorite(albumId, currentMedia.id);
+    }
+  }, [albumId, currentMedia, toggleFavorite]);
+
+  const goToNext = useCallback(() => {
+    if (currentIndex < visiblePhotos.length - 1) {
+      setCurrentIndex(currentIndex + 1);
+      resetHideTimer();
+    }
+  }, [currentIndex, visiblePhotos.length, resetHideTimer]);
+
+  const goToPrevious = useCallback(() => {
+    if (currentIndex > 0) {
+      setCurrentIndex(currentIndex - 1);
+      resetHideTimer();
+    }
+  }, [currentIndex, resetHideTimer]);
+
+  const handleShare = useCallback(async () => {
+    if (!currentMedia) return;
+    try {
+      await Share.share({
+        url: currentMedia.uri,
+        message: currentMedia.caption || 'Shared from Frame',
+      });
+    } catch (error) {
+      console.error('Error sharing:', error);
+    }
+  }, [currentMedia]);
+
+  const handleDelete = useCallback(() => {
+    Alert.alert(
+      'Delete Photo',
+      'Are you sure you want to delete this photo from the album?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            if (currentMedia) {
+              removeMediaFromAlbum(albumId, currentMedia.id);
+              if (visiblePhotos.length <= 1) {
+                navigation.goBack();
+              } else if (currentIndex >= visiblePhotos.length - 1) {
+                setCurrentIndex(currentIndex - 1);
+              }
+            }
+          },
+        },
+      ]
+    );
+  }, [albumId, currentMedia, currentIndex, visiblePhotos.length, removeMediaFromAlbum, navigation]);
+
+  const handleMoveToPrivate = useCallback(() => {
+    Alert.alert(
+      'Move to Private',
+      'Move this photo to your private album?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Move',
+          onPress: () => {
+            if (currentMedia) {
+              moveToPrivateAlbum(albumId, currentMedia.id);
+              if (visiblePhotos.length <= 1) {
+                navigation.goBack();
+              } else if (currentIndex >= visiblePhotos.length - 1) {
+                setCurrentIndex(currentIndex - 1);
+              }
+            }
+          },
+        },
+      ]
+    );
+  }, [albumId, currentMedia, currentIndex, visiblePhotos.length, moveToPrivateAlbum, navigation]);
+
+  const handleAddReaction = useCallback((emoji: string) => {
+    if (currentMedia && deviceInfo) {
+      addReaction(albumId, currentMedia.id, emoji, deviceInfo.id, deviceInfo.name);
+      setShowReactions(false);
+    }
+  }, [albumId, currentMedia, deviceInfo, addReaction]);
+
+  const formatDate = (timestamp: number) => {
+    return new Date(timestamp).toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  if (!currentMedia) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.errorText}>Media not found</Text>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Text style={styles.backLink}>Go Back</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  return (
+    <GestureHandlerRootView style={styles.container}>
+      <View style={styles.mediaContainer}>
+        {currentMedia.type === 'video' ? (
+          <Video
+            ref={videoRef}
+            source={{ uri: currentMedia.uri }}
+            style={styles.media}
+            resizeMode={ResizeMode.CONTAIN}
+            shouldPlay={isVideoPlaying}
+            isLooping
+            onPlaybackStatusUpdate={(status) => {
+              if (status.isLoaded) {
+                setIsVideoPlaying(status.isPlaying);
+              }
+            }}
+          />
+        ) : (
+          <TapGestureHandler
+            onHandlerStateChange={({ nativeEvent }) => {
+              if (nativeEvent.state === State.ACTIVE) {
+                handleTap();
+              }
+            }}
+            numberOfTaps={1}
+          >
+            <TapGestureHandler
+              onHandlerStateChange={({ nativeEvent }) => {
+                if (nativeEvent.state === State.ACTIVE) {
+                  handleDoubleTap();
+                }
+              }}
+              numberOfTaps={2}
+            >
+              <Animated.View
+                style={[
+                  styles.imageContainer,
+                  {
+                    transform: [
+                      { scale },
+                      { translateX },
+                      { translateY },
+                    ],
+                  },
+                ]}
+              >
+                <Image
+                  source={{ uri: currentMedia.uri }}
+                  style={styles.media}
+                  resizeMode="contain"
+                />
+              </Animated.View>
+            </TapGestureHandler>
+          </TapGestureHandler>
+        )}
+
+        {/* Favorite indicator */}
+        {currentMedia.isFavorite && (
+          <View style={styles.favoriteIndicator}>
+            <Ionicons name="heart" size={24} color={COLORS.error} />
+          </View>
+        )}
+
+        {/* Reactions display */}
+        {currentMedia.reactions.length > 0 && (
+          <View style={styles.reactionsDisplay}>
+            {currentMedia.reactions.slice(0, 5).map((reaction, index) => (
+              <Text key={reaction.id} style={styles.reactionEmoji}>
+                {reaction.emoji}
+              </Text>
+            ))}
+            {currentMedia.reactions.length > 5 && (
+              <Text style={styles.reactionCount}>
+                +{currentMedia.reactions.length - 5}
+              </Text>
+            )}
+          </View>
+        )}
+
+        {/* Caption */}
+        {currentMedia.caption && (
+          <View style={styles.captionContainer}>
+            <Text style={styles.captionText}>{currentMedia.caption}</Text>
+            {currentMedia.senderName && (
+              <Text style={styles.senderText}>From {currentMedia.senderName}</Text>
+            )}
+          </View>
+        )}
+      </View>
+
+      {/* Controls overlay */}
+      {showControls && (
+        <Animated.View style={[styles.controlsOverlay, { opacity: controlsOpacity }]}>
+          {/* Top bar */}
+          <View style={styles.topBar}>
+            <TVFocusable onPress={() => navigation.goBack()} style={styles.iconButton}>
+              <Ionicons name="close" size={28} color={COLORS.text} />
+            </TVFocusable>
+
+            <Text style={styles.counter}>
+              {currentIndex + 1} / {visiblePhotos.length}
+            </Text>
+
+            <TVFocusable onPress={() => setShowInfo(true)} style={styles.iconButton}>
+              <Ionicons name="information-circle-outline" size={28} color={COLORS.text} />
+            </TVFocusable>
+          </View>
+
+          {/* Navigation arrows */}
+          {!isTV && (
+            <>
+              {currentIndex > 0 && (
+                <TouchableOpacity
+                  style={[styles.navArrow, styles.navArrowLeft]}
+                  onPress={goToPrevious}
+                >
+                  <Ionicons name="chevron-back" size={40} color={COLORS.text} />
+                </TouchableOpacity>
+              )}
+              {currentIndex < visiblePhotos.length - 1 && (
+                <TouchableOpacity
+                  style={[styles.navArrow, styles.navArrowRight]}
+                  onPress={goToNext}
+                >
+                  <Ionicons name="chevron-forward" size={40} color={COLORS.text} />
+                </TouchableOpacity>
+              )}
+            </>
+          )}
+
+          {/* Bottom bar */}
+          <View style={styles.bottomBar}>
+            <TVFocusable
+              onPress={() => toggleFavorite(albumId, currentMedia.id)}
+              style={styles.actionButton}
+            >
+              <Ionicons
+                name={currentMedia.isFavorite ? 'heart' : 'heart-outline'}
+                size={24}
+                color={currentMedia.isFavorite ? COLORS.error : COLORS.text}
+              />
+              <Text style={styles.actionText}>Favorite</Text>
+            </TVFocusable>
+
+            <TVFocusable
+              onPress={() => setShowReactions(true)}
+              style={styles.actionButton}
+            >
+              <Ionicons name="happy-outline" size={24} color={COLORS.text} />
+              <Text style={styles.actionText}>React</Text>
+            </TVFocusable>
+
+            <TVFocusable onPress={handleShare} style={styles.actionButton}>
+              <Ionicons name="share-outline" size={24} color={COLORS.text} />
+              <Text style={styles.actionText}>Share</Text>
+            </TVFocusable>
+
+            <TVFocusable onPress={handleMoveToPrivate} style={styles.actionButton}>
+              <Ionicons name="eye-off-outline" size={24} color={COLORS.text} />
+              <Text style={styles.actionText}>Private</Text>
+            </TVFocusable>
+
+            <TVFocusable onPress={handleDelete} style={styles.actionButton}>
+              <Ionicons name="trash-outline" size={24} color={COLORS.error} />
+              <Text style={[styles.actionText, { color: COLORS.error }]}>Delete</Text>
+            </TVFocusable>
+          </View>
+
+          {/* Video controls */}
+          {currentMedia.type === 'video' && (
+            <View style={styles.videoControls}>
+              <TVFocusable
+                onPress={() => {
+                  if (isVideoPlaying) {
+                    videoRef.current?.pauseAsync();
+                  } else {
+                    videoRef.current?.playAsync();
+                  }
+                }}
+                style={styles.playButton}
+              >
+                <Ionicons
+                  name={isVideoPlaying ? 'pause' : 'play'}
+                  size={48}
+                  color={COLORS.text}
+                />
+              </TVFocusable>
+            </View>
+          )}
+        </Animated.View>
+      )}
+
+      {/* Reactions picker */}
+      {showReactions && (
+        <View style={styles.reactionsPickerOverlay}>
+          <TouchableOpacity
+            style={styles.reactionsPickerBackdrop}
+            onPress={() => setShowReactions(false)}
+          />
+          <View style={styles.reactionsPicker}>
+            <Text style={styles.reactionsTitle}>Add Reaction</Text>
+            <View style={styles.reactionsGrid}>
+              {REACTION_EMOJIS.map((emoji) => (
+                <TVFocusable
+                  key={emoji}
+                  onPress={() => handleAddReaction(emoji)}
+                  style={styles.reactionButton}
+                >
+                  <Text style={styles.reactionButtonEmoji}>{emoji}</Text>
+                </TVFocusable>
+              ))}
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* Info panel */}
+      {showInfo && (
+        <View style={styles.infoPanelOverlay}>
+          <TouchableOpacity
+            style={styles.infoPanelBackdrop}
+            onPress={() => setShowInfo(false)}
+          />
+          <View style={styles.infoPanel}>
+            <View style={styles.infoPanelHeader}>
+              <Text style={styles.infoPanelTitle}>Photo Info</Text>
+              <TouchableOpacity onPress={() => setShowInfo(false)}>
+                <Ionicons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.infoPanelContent}>
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Filename</Text>
+                <Text style={styles.infoValue}>{currentMedia.filename}</Text>
+              </View>
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Type</Text>
+                <Text style={styles.infoValue}>{currentMedia.type}</Text>
+              </View>
+              {currentMedia.width && currentMedia.height && (
+                <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>Dimensions</Text>
+                  <Text style={styles.infoValue}>
+                    {currentMedia.width} x {currentMedia.height}
+                  </Text>
+                </View>
+              )}
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Created</Text>
+                <Text style={styles.infoValue}>{formatDate(currentMedia.createdAt)}</Text>
+              </View>
+              {currentMedia.senderName && (
+                <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>Sent by</Text>
+                  <Text style={styles.infoValue}>{currentMedia.senderName}</Text>
+                </View>
+              )}
+              {currentMedia.receivedAt && (
+                <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>Received</Text>
+                  <Text style={styles.infoValue}>{formatDate(currentMedia.receivedAt)}</Text>
+                </View>
+              )}
+              {currentMedia.reactions.length > 0 && (
+                <View style={styles.infoSection}>
+                  <Text style={styles.infoSectionTitle}>Reactions</Text>
+                  {currentMedia.reactions.map((reaction) => (
+                    <View key={reaction.id} style={styles.reactionItem}>
+                      <Text style={styles.reactionItemEmoji}>{reaction.emoji}</Text>
+                      <Text style={styles.reactionItemName}>{reaction.userName}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      )}
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#000',
+  },
+  mediaContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  imageContainer: {
+    width: SCREEN_WIDTH,
+    height: SCREEN_HEIGHT,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  media: {
+    width: SCREEN_WIDTH,
+    height: SCREEN_HEIGHT,
+  },
+  errorText: {
+    color: COLORS.text,
+    fontSize: FONT_SIZES.lg,
+    textAlign: 'center',
+    marginTop: 100,
+  },
+  backLink: {
+    color: COLORS.primary,
+    fontSize: FONT_SIZES.md,
+    textAlign: 'center',
+    marginTop: SPACING.md,
+  },
+  favoriteIndicator: {
+    position: 'absolute',
+    top: 80,
+    right: SPACING.md,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: 20,
+    padding: SPACING.sm,
+  },
+  reactionsDisplay: {
+    position: 'absolute',
+    bottom: 120,
+    left: SPACING.md,
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: 20,
+    padding: SPACING.sm,
+  },
+  reactionEmoji: {
+    fontSize: 20,
+    marginHorizontal: 2,
+  },
+  reactionCount: {
+    color: COLORS.text,
+    fontSize: FONT_SIZES.sm,
+    marginLeft: SPACING.xs,
+  },
+  captionContainer: {
+    position: 'absolute',
+    bottom: 120,
+    left: SPACING.md,
+    right: SPACING.md,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
+  },
+  captionText: {
+    color: COLORS.text,
+    fontSize: FONT_SIZES.md,
+  },
+  senderText: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZES.sm,
+    marginTop: SPACING.xs,
+  },
+  controlsOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'space-between',
+  },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: Platform.OS === 'ios' ? 50 : 20,
+    paddingHorizontal: SPACING.md,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  iconButton: {
+    padding: SPACING.sm,
+  },
+  counter: {
+    color: COLORS.text,
+    fontSize: FONT_SIZES.md,
+    fontWeight: '500',
+  },
+  navArrow: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -30,
+    padding: SPACING.md,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 30,
+  },
+  navArrowLeft: {
+    left: SPACING.md,
+  },
+  navArrowRight: {
+    right: SPACING.md,
+  },
+  bottomBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    paddingVertical: SPACING.md,
+    paddingBottom: Platform.OS === 'ios' ? 40 : SPACING.md,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  actionButton: {
+    alignItems: 'center',
+    padding: SPACING.sm,
+  },
+  actionText: {
+    color: COLORS.text,
+    fontSize: FONT_SIZES.xs,
+    marginTop: SPACING.xs,
+  },
+  videoControls: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    marginLeft: -40,
+    marginTop: -40,
+  },
+  playButton: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  reactionsPickerOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  reactionsPickerBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+  },
+  reactionsPicker: {
+    backgroundColor: COLORS.cardBackground,
+    borderRadius: BORDER_RADIUS.lg,
+    padding: SPACING.lg,
+    width: 280,
+  },
+  reactionsTitle: {
+    color: COLORS.text,
+    fontSize: FONT_SIZES.lg,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: SPACING.md,
+  },
+  reactionsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+  },
+  reactionButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: COLORS.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  reactionButtonEmoji: {
+    fontSize: 28,
+  },
+  infoPanelOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'flex-end',
+  },
+  infoPanelBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  infoPanel: {
+    backgroundColor: COLORS.cardBackground,
+    borderTopLeftRadius: BORDER_RADIUS.xl,
+    borderTopRightRadius: BORDER_RADIUS.xl,
+    maxHeight: SCREEN_HEIGHT * 0.6,
+  },
+  infoPanelHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  infoPanelTitle: {
+    color: COLORS.text,
+    fontSize: FONT_SIZES.lg,
+    fontWeight: '600',
+  },
+  infoPanelContent: {
+    padding: SPACING.md,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: SPACING.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  infoLabel: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZES.sm,
+  },
+  infoValue: {
+    color: COLORS.text,
+    fontSize: FONT_SIZES.sm,
+    flex: 1,
+    textAlign: 'right',
+    marginLeft: SPACING.md,
+  },
+  infoSection: {
+    marginTop: SPACING.md,
+  },
+  infoSectionTitle: {
+    color: COLORS.text,
+    fontSize: FONT_SIZES.md,
+    fontWeight: '600',
+    marginBottom: SPACING.sm,
+  },
+  reactionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: SPACING.xs,
+  },
+  reactionItemEmoji: {
+    fontSize: 20,
+    marginRight: SPACING.sm,
+  },
+  reactionItemName: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZES.sm,
+  },
+});

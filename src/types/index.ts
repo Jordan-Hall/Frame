@@ -225,6 +225,8 @@ export type RootStackParamList = {
   PrivacySettings: undefined;
   PrivateAlbum: undefined;
   About: undefined;
+  Friends: undefined;
+  FrameProfile: undefined;
 };
 
 export type MainTabParamList = {
