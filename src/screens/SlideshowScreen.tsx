@@ -14,9 +14,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
 import { RootStackParamList } from '../types';
 import { COLORS, SPACING, FONT_SIZES } from '../constants';
-import { SlideshowViewer, Button } from '../components';
+import { SlideshowViewer, Button, CastButton, CastBanner } from '../components';
 import { useSlideshow } from '../hooks/useSlideshow';
 import { useTVDetection, useTVRemoteHandler, TV_EVENT_TYPES } from '../hooks/useTVDetection';
+import { useChromecast } from '../hooks/useChromecast';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteType = RouteProp<RootStackParamList, 'Slideshow'>;
@@ -41,15 +42,32 @@ export function SlideshowScreen() {
     previous,
   } = useSlideshow(albumId);
 
+  const {
+    isConnected: isCasting,
+    deviceName: castDeviceName,
+    castPhoto,
+    castSlideshow,
+    stopCasting,
+    nextPhoto: castNext,
+    previousPhoto: castPrevious,
+  } = useChromecast();
+
   const [showControls, setShowControls] = useState(true);
-  const [previousPhoto, setPreviousPhoto] = useState(currentPhoto);
+  const [previousPhotoState, setPreviousPhotoState] = useState(currentPhoto);
 
   // Track previous photo for transitions
   useEffect(() => {
-    if (currentPhoto?.id !== previousPhoto?.id) {
-      setPreviousPhoto(currentPhoto);
+    if (currentPhoto?.id !== previousPhotoState?.id) {
+      setPreviousPhotoState(currentPhoto);
     }
   }, [currentPhoto?.id]);
+
+  // Cast photo when it changes and we're casting
+  useEffect(() => {
+    if (isCasting && currentPhoto && album) {
+      castPhoto(currentPhoto, album.name);
+    }
+  }, [currentPhoto?.id, isCasting]);
 
   // Auto-hide controls after 3 seconds of inactivity
   useEffect(() => {
@@ -67,6 +85,9 @@ export function SlideshowScreen() {
     play();
     return () => {
       pause();
+      if (isCasting) {
+        stopCasting();
+      }
     };
   }, [albumId]);
 
@@ -100,11 +121,11 @@ export function SlideshowScreen() {
         setShowControls(true);
         break;
       case TV_EVENT_TYPES.LEFT:
-        previous();
+        handlePrevious();
         setShowControls(true);
         break;
       case TV_EVENT_TYPES.RIGHT:
-        next();
+        handleNext();
         setShowControls(true);
         break;
       case TV_EVENT_TYPES.UP:
@@ -128,7 +149,30 @@ export function SlideshowScreen() {
 
   const handleExit = () => {
     pause();
+    if (isCasting) {
+      stopCasting();
+    }
     navigation.goBack();
+  };
+
+  const handleNext = () => {
+    next();
+    if (isCasting) {
+      castNext();
+    }
+  };
+
+  const handlePrevious = () => {
+    previous();
+    if (isCasting) {
+      castPrevious();
+    }
+  };
+
+  const handleStartCastSlideshow = async () => {
+    if (album && album.photos.length > 0) {
+      await castSlideshow(album.photos, album.name, slideshowSettings.displayDuration);
+    }
   };
 
   if (!album || album.photos.length === 0) {
@@ -153,10 +197,17 @@ export function SlideshowScreen() {
 
       <SlideshowViewer
         currentPhoto={currentPhoto}
-        previousPhoto={previousPhoto}
+        previousPhoto={previousPhotoState}
         settings={slideshowSettings}
         onTap={handleTap}
       />
+
+      {/* Cast Banner - shown when casting */}
+      {isCasting && showControls && (
+        <View style={styles.castBannerContainer}>
+          <CastBanner />
+        </View>
+      )}
 
       {/* Controls Overlay */}
       {showControls && (
@@ -174,12 +225,17 @@ export function SlideshowScreen() {
                 {currentIndex + 1} / {totalPhotos}
               </Text>
             </View>
-            <View style={styles.iconButton} />
+            {/* Cast Button - visible on mobile, hidden on TV (TV doesn't cast to itself) */}
+            {!isTV ? (
+              <CastButton size="medium" />
+            ) : (
+              <View style={styles.iconButton} />
+            )}
           </View>
 
           {/* Bottom Controls */}
           <View style={styles.bottomBar}>
-            <TouchableOpacity onPress={previous} style={styles.controlButton}>
+            <TouchableOpacity onPress={handlePrevious} style={styles.controlButton}>
               <Ionicons name="play-back" size={32} color={COLORS.text} />
             </TouchableOpacity>
 
@@ -194,7 +250,7 @@ export function SlideshowScreen() {
               />
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={next} style={styles.controlButton}>
+            <TouchableOpacity onPress={handleNext} style={styles.controlButton}>
               <Ionicons name="play-forward" size={32} color={COLORS.text} />
             </TouchableOpacity>
           </View>
@@ -231,6 +287,13 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: FONT_SIZES.lg,
     color: COLORS.textMuted,
+  },
+  castBannerContainer: {
+    position: 'absolute',
+    top: Platform.OS === 'android' ? SPACING.xxl + SPACING.xl : SPACING.xxl,
+    left: 0,
+    right: 0,
+    zIndex: 10,
   },
   controlsOverlay: {
     ...StyleSheet.absoluteFillObject,

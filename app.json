@@ -14,7 +14,14 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.frame.photoframe"
+      "bundleIdentifier": "com.frame.photoframe",
+      "infoPlist": {
+        "NSBonjourServices": [
+          "_googlecast._tcp",
+          "_CC1AD845._googlecast._tcp"
+        ],
+        "NSLocalNetworkUsageDescription": "Frame needs to discover Cast devices on your local network to stream your slideshow."
+      }
     },
     "android": {
       "package": "com.frame.photoframe",
@@ -61,6 +68,13 @@
         "expo-image-picker",
         {
           "photosPermission": "Allow Frame to access your photos for creating slideshows."
+        }
+      ],
+      [
+        "react-native-google-cast",
+        {
+          "receiverAppId": "CC1AD845",
+          "androidPlayServicesCastFrameworkVersion": "21.3.0"
         }
       ]
     ],
