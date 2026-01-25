@@ -1,0 +1,327 @@
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Dimensions,
+} from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
+import { useAppStore } from '../store/useAppStore';
+import { RootStackParamList } from '../types';
+import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
+import { Card, Button, AlbumCard, EmptyState } from '../components';
+import { useTVDetection } from '../hooks/useTVDetection';
+import { checkNetworkConnectivity } from '../utils/network';
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+
+export function HomeScreen() {
+  const navigation = useNavigation<NavigationProp>();
+  const { isTV } = useTVDetection();
+  const { albums, frameState, deviceInfo, pendingConnections, setCurrentAlbum } =
+    useAppStore();
+  const [networkInfo, setNetworkInfo] = useState<{
+    isConnected: boolean;
+    ipAddress: string | null;
+  }>({ isConnected: false, ipAddress: null });
+
+  const currentAlbum = albums.find((a) => a.id === frameState.currentAlbumId);
+
+  useEffect(() => {
+    checkNetworkConnectivity().then(setNetworkInfo);
+  }, []);
+
+  const handleStartSlideshow = (albumId: string) => {
+    setCurrentAlbum(albumId);
+    navigation.navigate('Slideshow', { albumId });
+  };
+
+  const handleQuickAction = (action: string) => {
+    switch (action) {
+      case 'create-album':
+        navigation.navigate('CreateAlbum');
+        break;
+      case 'view-albums':
+        navigation.navigate('Main');
+        break;
+      case 'settings':
+        navigation.navigate('Settings');
+        break;
+      case 'connections':
+        navigation.navigate('ConnectionRequests');
+        break;
+    }
+  };
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      {/* Status Banner */}
+      <Card style={styles.statusCard}>
+        <View style={styles.statusHeader}>
+          <View style={styles.statusInfo}>
+            <Text style={styles.statusTitle}>
+              {isTV ? 'TV Frame Mode' : 'Mobile Frame'}
+            </Text>
+            <View style={styles.statusRow}>
+              <View
+                style={[
+                  styles.statusDot,
+                  networkInfo.isConnected ? styles.statusOnline : styles.statusOffline,
+                ]}
+              />
+              <Text style={styles.statusText}>
+                {networkInfo.isConnected
+                  ? `Connected - ${networkInfo.ipAddress}`
+                  : 'Not connected to network'}
+              </Text>
+            </View>
+          </View>
+          {pendingConnections.length > 0 && (
+            <TouchableOpacity
+              style={styles.notificationBadge}
+              onPress={() => navigation.navigate('ConnectionRequests')}
+            >
+              <Ionicons name="notifications" size={20} color={COLORS.text} />
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{pendingConnections.length}</Text>
+              </View>
+            </TouchableOpacity>
+          )}
+        </View>
+      </Card>
+
+      {/* Current Slideshow */}
+      {currentAlbum && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Current Slideshow</Text>
+          <Card style={styles.currentSlideshow}>
+            <View style={styles.currentInfo}>
+              <Text style={styles.currentAlbumName}>{currentAlbum.name}</Text>
+              <Text style={styles.currentPhotoCount}>
+                {currentAlbum.photos.length} photos
+              </Text>
+            </View>
+            <Button
+              title={frameState.isPlaying ? 'Now Playing' : 'Start'}
+              onPress={() => handleStartSlideshow(currentAlbum.id)}
+              variant={frameState.isPlaying ? 'secondary' : 'primary'}
+              icon={
+                <Ionicons
+                  name={frameState.isPlaying ? 'pause' : 'play'}
+                  size={18}
+                  color={COLORS.text}
+                />
+              }
+            />
+          </Card>
+        </View>
+      )}
+
+      {/* Quick Actions */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Quick Actions</Text>
+        <View style={styles.quickActions}>
+          <TouchableOpacity
+            style={styles.quickAction}
+            onPress={() => handleQuickAction('create-album')}
+          >
+            <View style={[styles.quickActionIcon, { backgroundColor: COLORS.primary }]}>
+              <Ionicons name="add" size={24} color={COLORS.text} />
+            </View>
+            <Text style={styles.quickActionLabel}>Create Album</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickAction}
+            onPress={() => handleQuickAction('connections')}
+          >
+            <View
+              style={[styles.quickActionIcon, { backgroundColor: COLORS.accentSecondary }]}
+            >
+              <Ionicons name="link" size={24} color={COLORS.text} />
+            </View>
+            <Text style={styles.quickActionLabel}>Connections</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickAction}
+            onPress={() => handleQuickAction('settings')}
+          >
+            <View style={[styles.quickActionIcon, { backgroundColor: COLORS.backgroundTertiary }]}>
+              <Ionicons name="settings" size={24} color={COLORS.text} />
+            </View>
+            <Text style={styles.quickActionLabel}>Settings</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Recent Albums */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Your Albums</Text>
+          {albums.length > 0 && (
+            <TouchableOpacity onPress={() => handleQuickAction('create-album')}>
+              <Ionicons name="add-circle" size={24} color={COLORS.primary} />
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {albums.length === 0 ? (
+          <EmptyState
+            icon="images-outline"
+            title="No Albums Yet"
+            message="Create your first album to start displaying photos"
+            actionLabel="Create Album"
+            onAction={() => handleQuickAction('create-album')}
+          />
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.albumsScroll}
+          >
+            {albums.slice(0, 5).map((album) => (
+              <AlbumCard
+                key={album.id}
+                album={album}
+                onPress={() => navigation.navigate('AlbumDetail', { albumId: album.id })}
+                onPlayPress={() => handleStartSlideshow(album.id)}
+                isSelected={album.id === frameState.currentAlbumId}
+                size="medium"
+              />
+            ))}
+          </ScrollView>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  content: {
+    padding: SPACING.md,
+    paddingTop: SPACING.xl,
+  },
+  statusCard: {
+    marginBottom: SPACING.lg,
+  },
+  statusHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  statusInfo: {
+    flex: 1,
+  },
+  statusTitle: {
+    fontSize: FONT_SIZES.lg,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginBottom: SPACING.xs,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: SPACING.sm,
+  },
+  statusOnline: {
+    backgroundColor: COLORS.success,
+  },
+  statusOffline: {
+    backgroundColor: COLORS.error,
+  },
+  statusText: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textSecondary,
+  },
+  notificationBadge: {
+    position: 'relative',
+    padding: SPACING.sm,
+  },
+  badge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    backgroundColor: COLORS.accent,
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: {
+    fontSize: FONT_SIZES.xs,
+    color: COLORS.text,
+    fontWeight: 'bold',
+  },
+  section: {
+    marginBottom: SPACING.lg,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.md,
+  },
+  sectionTitle: {
+    fontSize: FONT_SIZES.lg,
+    fontWeight: '600',
+    color: COLORS.text,
+    marginBottom: SPACING.md,
+  },
+  currentSlideshow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  currentInfo: {
+    flex: 1,
+  },
+  currentAlbumName: {
+    fontSize: FONT_SIZES.lg,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  currentPhotoCount: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textSecondary,
+  },
+  quickActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  quickAction: {
+    alignItems: 'center',
+    minWidth: 80,
+  },
+  quickActionIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: SPACING.sm,
+  },
+  quickActionLabel: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+  },
+  albumsScroll: {
+    gap: SPACING.md,
+    paddingRight: SPACING.md,
+  },
+});

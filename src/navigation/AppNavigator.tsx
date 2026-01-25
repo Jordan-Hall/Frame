@@ -1,0 +1,122 @@
+import React from 'react';
+import { Platform } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Ionicons } from '@expo/vector-icons';
+
+import { RootStackParamList, MainTabParamList } from '../types';
+import { COLORS } from '../constants';
+import {
+  HomeScreen,
+  AlbumsScreen,
+  AlbumDetailScreen,
+  CreateAlbumScreen,
+  EditAlbumScreen,
+  SlideshowScreen,
+  ConnectScreen,
+  SettingsScreen,
+  ConnectionRequestsScreen,
+} from '../screens';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator<MainTabParamList>();
+
+function MainTabs() {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        tabBarIcon: ({ focused, color, size }) => {
+          let iconName: keyof typeof Ionicons.glyphMap;
+
+          switch (route.name) {
+            case 'Home':
+              iconName = focused ? 'home' : 'home-outline';
+              break;
+            case 'Albums':
+              iconName = focused ? 'albums' : 'albums-outline';
+              break;
+            case 'Connect':
+              iconName = focused ? 'link' : 'link-outline';
+              break;
+            case 'Settings':
+              iconName = focused ? 'settings' : 'settings-outline';
+              break;
+            default:
+              iconName = 'help-circle-outline';
+          }
+
+          return <Ionicons name={iconName} size={size} color={color} />;
+        },
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textMuted,
+        tabBarStyle: {
+          backgroundColor: COLORS.cardBackground,
+          borderTopColor: COLORS.border,
+          paddingBottom: Platform.OS === 'ios' ? 20 : 8,
+          paddingTop: 8,
+          height: Platform.OS === 'ios' ? 85 : 65,
+        },
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '500',
+        },
+        headerShown: false,
+      })}
+    >
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{ title: 'Home' }}
+      />
+      <Tab.Screen
+        name="Albums"
+        component={AlbumsScreen}
+        options={{ title: 'Albums' }}
+      />
+      <Tab.Screen
+        name="Connect"
+        component={ConnectScreen}
+        options={{ title: 'Connect' }}
+      />
+      <Tab.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ title: 'Settings' }}
+      />
+    </Tab.Navigator>
+  );
+}
+
+export function AppNavigator() {
+  return (
+    <NavigationContainer>
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: COLORS.background },
+          animation: 'slide_from_right',
+        }}
+      >
+        <Stack.Screen name="Main" component={MainTabs} />
+        <Stack.Screen
+          name="Slideshow"
+          component={SlideshowScreen}
+          options={{
+            animation: 'fade',
+            gestureEnabled: false,
+          }}
+        />
+        <Stack.Screen name="AlbumDetail" component={AlbumDetailScreen} />
+        <Stack.Screen
+          name="CreateAlbum"
+          component={CreateAlbumScreen}
+          options={{ animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen name="EditAlbum" component={EditAlbumScreen} />
+        <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="ConnectionRequests" component={ConnectionRequestsScreen} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
