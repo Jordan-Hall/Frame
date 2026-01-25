@@ -7,3 +7,8 @@ export { SlideshowScreen } from './SlideshowScreen';
 export { ConnectScreen } from './ConnectScreen';
 export { SettingsScreen } from './SettingsScreen';
 export { ConnectionRequestsScreen } from './ConnectionRequestsScreen';
+export { DisplaySettingsScreen } from './DisplaySettingsScreen';
+export { GestureSettingsScreen } from './GestureSettingsScreen';
+export { ScheduleSettingsScreen } from './ScheduleSettingsScreen';
+export { InviteCodeScreen } from './InviteCodeScreen';
+export { PrivacySettingsScreen } from './PrivacySettingsScreen';

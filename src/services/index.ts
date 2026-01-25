@@ -17,3 +17,72 @@ export {
 } from './chromecastService';
 
 export { weatherService } from './weatherService';
+
+// Privacy & Security Services
+export {
+  generateSalt,
+  generateIV,
+  deriveKey,
+  generateEncryptionKey,
+  generateDeviceId,
+  generateSecureInviteCode,
+  generatePairingKey,
+  hashData,
+  verifyPassword,
+  encryptBackupData,
+  decryptBackupData,
+} from './cryptoService';
+
+export {
+  isSecureStorageAvailable,
+  getOrCreateDeviceId,
+  getOrCreateEncryptionKey,
+  getOrCreateInviteCode,
+  regenerateInviteCode,
+  storePairingKey,
+  getPairingKeys,
+  getPairingKey,
+  deletePairingKey,
+  setAppLockPin,
+  verifyAppLockPin,
+  isAppLockEnabled,
+  setAppLockEnabled,
+  isBiometricEnabled,
+  setBiometricEnabled,
+  getOrCreatePrivateAlbumKey,
+  clearAllSecureData,
+} from './secureStorageService';
+
+export {
+  createBackup,
+  restoreBackup,
+  listBackups,
+  deleteBackup,
+  exportBackup,
+  importBackup,
+} from './backupService';
+
+export {
+  checkAuthenticationCapabilities,
+  getBiometricTypeName,
+  authenticateWithBiometrics,
+  authenticateWithPin,
+  getAuthStatus,
+  setupAppLock,
+  toggleBiometric,
+  disableAppLock,
+  authenticate,
+  type AuthStatus,
+} from './authService';
+
+export {
+  analyzePhotoMetadata,
+  createPrivacySafeCopy,
+  secureDelete,
+  secureBatchDelete,
+  clearAllAppData,
+  getStorageUsage,
+  formatBytes,
+  type PhotoMetadata,
+  type PrivacyOptions,
+} from './privacyService';

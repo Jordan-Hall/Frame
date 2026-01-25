@@ -17,6 +17,11 @@ import {
   ConnectScreen,
   SettingsScreen,
   ConnectionRequestsScreen,
+  DisplaySettingsScreen,
+  GestureSettingsScreen,
+  ScheduleSettingsScreen,
+  InviteCodeScreen,
+  PrivacySettingsScreen,
 } from '../screens';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -116,6 +121,11 @@ export function AppNavigator() {
         <Stack.Screen name="EditAlbum" component={EditAlbumScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="ConnectionRequests" component={ConnectionRequestsScreen} />
+        <Stack.Screen name="DisplaySettings" component={DisplaySettingsScreen} />
+        <Stack.Screen name="GestureSettings" component={GestureSettingsScreen} />
+        <Stack.Screen name="ScheduleSettings" component={ScheduleSettingsScreen} />
+        <Stack.Screen name="InviteCode" component={InviteCodeScreen} />
+        <Stack.Screen name="PrivacySettings" component={PrivacySettingsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

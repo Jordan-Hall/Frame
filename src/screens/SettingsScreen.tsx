@@ -115,18 +115,11 @@ export function SettingsScreen() {
           <Text style={styles.sectionTitle}>Slideshow</Text>
           <Card padding="none">
             <SettingsItem
-              label="Transition Effect"
-              value={getTransitionLabel(slideshowSettings.transitionType)}
-              icon="swap-horizontal-outline"
+              label="Display Settings"
+              description="Transitions, timing, overlays"
+              icon="tv-outline"
               type="navigation"
-              onPress={handleTransitionChange}
-            />
-            <SettingsItem
-              label="Display Duration"
-              value={getDurationLabel(slideshowSettings.displayDuration)}
-              icon="time-outline"
-              type="navigation"
-              onPress={handleDurationChange}
+              onPress={() => navigation.navigate('DisplaySettings')}
             />
             <SettingsItem
               label="Shuffle Photos"
@@ -141,6 +134,34 @@ export function SettingsScreen() {
               type="toggle"
               toggleValue={slideshowSettings.loop}
               onToggleChange={(value) => updateSlideshowSettings({ loop: value })}
+            />
+          </Card>
+        </View>
+
+        {/* Frame Settings */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Frame</Text>
+          <Card padding="none">
+            <SettingsItem
+              label="Schedule"
+              description="Auto sleep & wake times"
+              icon="time-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('ScheduleSettings')}
+            />
+            <SettingsItem
+              label="Gesture Controls"
+              description="Customize swipe & tap actions"
+              icon="hand-left-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('GestureSettings')}
+            />
+            <SettingsItem
+              label="Invite Code"
+              description="Share to let others send photos"
+              icon="key-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('InviteCode')}
             />
           </Card>
         </View>
@@ -161,6 +182,20 @@ export function SettingsScreen() {
               icon="notifications-outline"
               type="navigation"
               onPress={() => navigation.navigate('ConnectionRequests')}
+            />
+          </Card>
+        </View>
+
+        {/* Privacy & Security */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Privacy & Security</Text>
+          <Card padding="none">
+            <SettingsItem
+              label="Privacy Settings"
+              description="App lock, backups, data management"
+              icon="shield-checkmark-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('PrivacySettings')}
             />
           </Card>
         </View>

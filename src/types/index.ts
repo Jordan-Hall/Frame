@@ -222,6 +222,7 @@ export type RootStackParamList = {
   DeviceSetup: undefined;
   CloudImport: undefined;
   InviteCode: undefined;
+  PrivacySettings: undefined;
   About: undefined;
 };
 
