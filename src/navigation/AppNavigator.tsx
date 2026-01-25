@@ -22,6 +22,7 @@ import {
   ScheduleSettingsScreen,
   InviteCodeScreen,
   PrivacySettingsScreen,
+  PrivateAlbumScreen,
 } from '../screens';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -126,6 +127,7 @@ export function AppNavigator() {
         <Stack.Screen name="ScheduleSettings" component={ScheduleSettingsScreen} />
         <Stack.Screen name="InviteCode" component={InviteCodeScreen} />
         <Stack.Screen name="PrivacySettings" component={PrivacySettingsScreen} />
+        <Stack.Screen name="PrivateAlbum" component={PrivateAlbumScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

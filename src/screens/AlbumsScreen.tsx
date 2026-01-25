@@ -19,7 +19,11 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function AlbumsScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const { albums, deleteAlbum, setCurrentAlbum, frameState } = useAppStore();
+  const { albums, deleteAlbum, setCurrentAlbum, frameState, getPrivatePhotos } = useAppStore();
+  const privatePhotosCount = getPrivatePhotos().length;
+
+  // Filter out the private album from the main list
+  const visibleAlbums = albums.filter((a) => a.id !== 'private-album');
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectedAlbums, setSelectedAlbums] = useState<Set<string>>(new Set());
 
@@ -77,9 +81,26 @@ export function AlbumsScreen() {
     </View>
   );
 
-  if (albums.length === 0) {
+  if (visibleAlbums.length === 0) {
     return (
       <View style={styles.container}>
+        {/* Private Album Shortcut */}
+        <TouchableOpacity
+          style={styles.privateAlbumCard}
+          onPress={() => navigation.navigate('PrivateAlbum')}
+        >
+          <View style={styles.privateAlbumIcon}>
+            <Ionicons name="lock-closed" size={24} color={COLORS.primary} />
+          </View>
+          <View style={styles.privateAlbumInfo}>
+            <Text style={styles.privateAlbumTitle}>Private Album</Text>
+            <Text style={styles.privateAlbumCount}>
+              {privatePhotosCount} {privatePhotosCount === 1 ? 'photo' : 'photos'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
+        </TouchableOpacity>
+
         <EmptyState
           icon="images-outline"
           title="No Albums"
@@ -139,13 +160,30 @@ export function AlbumsScreen() {
       )}
 
       <FlatList
-        data={albums}
+        data={visibleAlbums}
         renderItem={renderAlbum}
         keyExtractor={(item) => item.id}
         numColumns={2}
         contentContainerStyle={styles.list}
         columnWrapperStyle={styles.row}
         showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <TouchableOpacity
+            style={styles.privateAlbumCard}
+            onPress={() => navigation.navigate('PrivateAlbum')}
+          >
+            <View style={styles.privateAlbumIcon}>
+              <Ionicons name="lock-closed" size={24} color={COLORS.primary} />
+            </View>
+            <View style={styles.privateAlbumInfo}>
+              <Text style={styles.privateAlbumTitle}>Private Album</Text>
+              <Text style={styles.privateAlbumCount}>
+                {privatePhotosCount} {privatePhotosCount === 1 ? 'photo' : 'photos'}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
+          </TouchableOpacity>
+        }
       />
     </View>
   );
@@ -198,5 +236,37 @@ const styles = StyleSheet.create({
   },
   albumItem: {
     width: '48%',
+  },
+  privateAlbumCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.cardBackground,
+    borderRadius: 12,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  privateAlbumIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: COLORS.backgroundSecondary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: SPACING.md,
+  },
+  privateAlbumInfo: {
+    flex: 1,
+  },
+  privateAlbumTitle: {
+    fontSize: FONT_SIZES.md,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  privateAlbumCount: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textSecondary,
+    marginTop: 2,
   },
 });

@@ -12,3 +12,4 @@ export { GestureSettingsScreen } from './GestureSettingsScreen';
 export { ScheduleSettingsScreen } from './ScheduleSettingsScreen';
 export { InviteCodeScreen } from './InviteCodeScreen';
 export { PrivacySettingsScreen } from './PrivacySettingsScreen';
+export { PrivateAlbumScreen } from './PrivateAlbumScreen';

@@ -96,6 +96,14 @@ interface AppState {
   addCloudAccount: (account: Omit<CloudAccount, 'id' | 'connectedAt'>) => void;
   removeCloudAccount: (id: string) => void;
 
+  // Private Album
+  privateAlbumUnlocked: boolean;
+  setPrivateAlbumUnlocked: (unlocked: boolean) => void;
+  moveToPrivateAlbum: (albumId: string, mediaId: string) => void;
+  moveFromPrivateAlbum: (mediaId: string, targetAlbumId: string) => void;
+  getPrivatePhotos: () => MediaItem[];
+  getPrivateAlbum: () => Album | undefined;
+
   // Persistence
   loadFromStorage: () => Promise<void>;
   saveToStorage: () => Promise<void>;
@@ -125,6 +133,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   weatherData: null,
   notifications: [],
   cloudAccounts: [],
+  privateAlbumUnlocked: false,
   isInitialized: false,
 
   // Album actions
@@ -540,6 +549,111 @@ export const useAppStore = create<AppState>((set, get) => ({
       cloudAccounts: state.cloudAccounts.filter((a) => a.id !== id),
     }));
     get().saveToStorage();
+  },
+
+  // Private Album
+  setPrivateAlbumUnlocked: (unlocked: boolean) => {
+    set({ privateAlbumUnlocked: unlocked });
+    // Auto-lock after 5 minutes of inactivity
+    if (unlocked) {
+      setTimeout(() => {
+        set({ privateAlbumUnlocked: false });
+      }, 5 * 60 * 1000);
+    }
+  },
+
+  moveToPrivateAlbum: (albumId: string, mediaId: string) => {
+    set((state) => {
+      // Ensure private album exists
+      let privateAlbum = state.albums.find((a) => a.id === 'private-album');
+      const sourceAlbum = state.albums.find((a) => a.id === albumId);
+
+      if (!sourceAlbum) return state;
+
+      const mediaToMove = sourceAlbum.photos.find((p) => p.id === mediaId);
+      if (!mediaToMove) return state;
+
+      let newAlbums = state.albums;
+
+      if (!privateAlbum) {
+        // Create private album
+        privateAlbum = {
+          id: 'private-album',
+          name: 'Private',
+          photos: [],
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          isDefault: false,
+        };
+        newAlbums = [...newAlbums, privateAlbum];
+      }
+
+      // Move the media
+      newAlbums = newAlbums.map((album) => {
+        if (album.id === albumId) {
+          return {
+            ...album,
+            photos: album.photos.filter((p) => p.id !== mediaId),
+            updatedAt: Date.now(),
+          };
+        }
+        if (album.id === 'private-album') {
+          return {
+            ...album,
+            photos: [...album.photos, { ...mediaToMove, isHidden: true }],
+            updatedAt: Date.now(),
+          };
+        }
+        return album;
+      });
+
+      get().saveToStorage();
+      return { albums: newAlbums };
+    });
+  },
+
+  moveFromPrivateAlbum: (mediaId: string, targetAlbumId: string) => {
+    set((state) => {
+      const privateAlbum = state.albums.find((a) => a.id === 'private-album');
+      const targetAlbum = state.albums.find((a) => a.id === targetAlbumId);
+
+      if (!privateAlbum || !targetAlbum) return state;
+
+      const mediaToMove = privateAlbum.photos.find((p) => p.id === mediaId);
+      if (!mediaToMove) return state;
+
+      const newAlbums = state.albums.map((album) => {
+        if (album.id === 'private-album') {
+          return {
+            ...album,
+            photos: album.photos.filter((p) => p.id !== mediaId),
+            updatedAt: Date.now(),
+          };
+        }
+        if (album.id === targetAlbumId) {
+          return {
+            ...album,
+            photos: [...album.photos, { ...mediaToMove, isHidden: false }],
+            updatedAt: Date.now(),
+          };
+        }
+        return album;
+      });
+
+      get().saveToStorage();
+      return { albums: newAlbums };
+    });
+  },
+
+  getPrivatePhotos: () => {
+    const state = get();
+    const privateAlbum = state.albums.find((a) => a.id === 'private-album');
+    return privateAlbum?.photos || [];
+  },
+
+  getPrivateAlbum: () => {
+    const state = get();
+    return state.albums.find((a) => a.id === 'private-album');
   },
 
   // Persistence

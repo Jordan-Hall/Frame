@@ -223,6 +223,7 @@ export type RootStackParamList = {
   CloudImport: undefined;
   InviteCode: undefined;
   PrivacySettings: undefined;
+  PrivateAlbum: undefined;
   About: undefined;
 };
 
