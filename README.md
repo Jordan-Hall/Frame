@@ -7,6 +7,7 @@ Turn any Android device or Android TV into a beautiful digital photo frame. Crea
 - **Cross-Platform**: Works on Android phones, tablets, and Android TV
 - **Album Management**: Create, edit, and organize photo albums
 - **Slideshow Display**: Beautiful full-screen slideshows with multiple transition effects
+- **Chromecast Support**: Cast slideshows from your phone to any Chromecast device
 - **Device Connection**: Connect devices via WiFi to share photos
 - **Customizable**: Adjust display duration, transitions, shuffle mode, and more
 - **TV Remote Support**: Full D-pad navigation support for Android TV
@@ -123,6 +124,19 @@ Frame/
 - **Shuffle**: Randomize photo order
 - **Loop**: Continuously repeat the slideshow
 
+### Chromecast
+
+Cast your slideshows to any Chromecast, Chromecast-enabled TV, or Google Home Hub:
+
+1. Start a slideshow on your phone
+2. Tap the Cast icon in the top-right corner
+3. Select your Chromecast device from the list
+4. Photos will display on your TV while you control from your phone
+5. Use the slideshow controls to navigate photos
+6. Tap the Cast banner to disconnect
+
+**Note**: Chromecast is only available on mobile devices. Android TV acts as a display device and cannot cast to other devices.
+
 ## Android TV
 
 The app is fully optimized for Android TV:
@@ -146,6 +160,7 @@ The app automatically detects when running on Android TV and adjusts the UI acco
 - **Expo Media Library** - Media access
 - **React Native Reanimated** - Smooth animations
 - **React Native QRCode SVG** - QR code generation
+- **React Native Google Cast** - Chromecast integration
 
 ## Configuration
 
