@@ -41,7 +41,9 @@
         "android.permission.BLUETOOTH_ADMIN",
         "android.permission.BLUETOOTH_CONNECT",
         "android.permission.BLUETOOTH_SCAN",
-        "android.permission.BLUETOOTH_ADVERTISE"
+        "android.permission.BLUETOOTH_ADVERTISE",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ],
       "intentFilters": [
         {
@@ -69,6 +71,15 @@
         {
           "photosPermission": "Allow Frame to access your photos for creating slideshows."
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Frame to use Face ID for secure access to private albums."
+        }
+      ],
+      [
+        "expo-secure-store"
       ],
       [
         "react-native-google-cast",

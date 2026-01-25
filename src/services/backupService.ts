@@ -1,14 +1,4 @@
-import {
-  documentDirectory,
-  EncodingType,
-  getInfoAsync,
-  writeAsStringAsync,
-  readAsStringAsync,
-  readDirectoryAsync,
-  deleteAsync,
-  copyAsync,
-  makeDirectoryAsync,
-} from 'expo-file-system/legacy';
+import { File, Directory, Paths } from 'expo-file-system';
 import { encryptBackupData, decryptBackupData, hashData } from './cryptoService';
 import { getOrCreateDeviceId } from './secureStorageService';
 
@@ -50,6 +40,20 @@ interface EncryptedBackup {
 
 const BACKUP_VERSION = '1.0.0';
 const APP_VERSION = '1.0.0';
+
+// Get or create the backups directory
+function getBackupsDirectory(): Directory {
+  return new Directory(Paths.document, 'backups');
+}
+
+// Ensure backups directory exists
+async function ensureBackupsDirectory(): Promise<Directory> {
+  const backupsDir = getBackupsDirectory();
+  if (!backupsDir.exists) {
+    backupsDir.create();
+  }
+  return backupsDir;
+}
 
 // Create a backup of all app data
 export async function createBackup(
@@ -130,24 +134,15 @@ export async function createBackup(
       },
     };
 
+    // Ensure backups directory exists
+    const backupsDir = await ensureBackupsDirectory();
+
     // Save to file
     const filename = `frame-backup-${Date.now()}.json`;
-    const filePath = `${documentDirectory}backups/${filename}`;
+    const backupFile = new File(backupsDir, filename);
+    await backupFile.write(JSON.stringify(encryptedBackup));
 
-    // Ensure backups directory exists
-    const backupDir = `${documentDirectory}backups`;
-    const dirInfo = await getInfoAsync(backupDir);
-    if (!dirInfo.exists) {
-      await makeDirectoryAsync(backupDir, { intermediates: true });
-    }
-
-    await writeAsStringAsync(
-      filePath,
-      JSON.stringify(encryptedBackup),
-      { encoding: EncodingType.UTF8 }
-    );
-
-    return { success: true, filePath };
+    return { success: true, filePath: backupFile.uri };
   } catch (error) {
     console.error('Backup creation failed:', error);
     return {
@@ -164,10 +159,12 @@ export async function restoreBackup(
 ): Promise<{ success: boolean; data?: BackupData; error?: string }> {
   try {
     // Read backup file
-    const fileContent = await readAsStringAsync(filePath, {
-      encoding: EncodingType.UTF8,
-    });
+    const backupFile = new File(filePath);
+    if (!backupFile.exists) {
+      return { success: false, error: 'Backup file not found' };
+    }
 
+    const fileContent = await backupFile.text();
     const encryptedBackup: EncryptedBackup = JSON.parse(fileContent);
 
     // Validate format
@@ -207,38 +204,31 @@ export async function listBackups(): Promise<
   { filename: string; createdAt: number; size: number }[]
 > {
   try {
-    const backupDir = `${documentDirectory}backups`;
-    const dirInfo = await getInfoAsync(backupDir);
+    const backupsDir = getBackupsDirectory();
 
-    if (!dirInfo.exists) {
+    if (!backupsDir.exists) {
       return [];
     }
 
-    const files = await readDirectoryAsync(backupDir);
-    const backups = [];
+    const contents = backupsDir.list();
+    const backups: { filename: string; createdAt: number; size: number }[] = [];
 
-    for (const file of files) {
-      if (file.endsWith('.json')) {
-        const filePath = `${backupDir}/${file}`;
-        const info = await getInfoAsync(filePath);
-
-        if (info.exists && 'size' in info) {
-          // Try to read metadata without decrypting
-          try {
-            const content = await readAsStringAsync(filePath);
-            const backup: EncryptedBackup = JSON.parse(content);
-            backups.push({
-              filename: file,
-              createdAt: backup.metadata.createdAt,
-              size: info.size || 0,
-            });
-          } catch {
-            backups.push({
-              filename: file,
-              createdAt: 0,
-              size: info.size || 0,
-            });
-          }
+    for (const item of contents) {
+      if (item instanceof File && item.name.endsWith('.json')) {
+        try {
+          const content = await item.text();
+          const backup: EncryptedBackup = JSON.parse(content);
+          backups.push({
+            filename: item.name,
+            createdAt: backup.metadata.createdAt,
+            size: item.size || 0,
+          });
+        } catch {
+          backups.push({
+            filename: item.name,
+            createdAt: 0,
+            size: item.size || 0,
+          });
         }
       }
     }
@@ -253,8 +243,12 @@ export async function listBackups(): Promise<
 // Delete a backup file
 export async function deleteBackup(filename: string): Promise<boolean> {
   try {
-    const filePath = `${documentDirectory}backups/${filename}`;
-    await deleteAsync(filePath, { idempotent: true });
+    const backupsDir = getBackupsDirectory();
+    const backupFile = new File(backupsDir, filename);
+
+    if (backupFile.exists) {
+      backupFile.delete();
+    }
     return true;
   } catch (error) {
     console.error('Error deleting backup:', error);
@@ -265,15 +259,15 @@ export async function deleteBackup(filename: string): Promise<boolean> {
 // Export backup to external storage (for sharing)
 export async function exportBackup(filename: string): Promise<string | null> {
   try {
-    const sourcePath = `${documentDirectory}backups/${filename}`;
-    const info = await getInfoAsync(sourcePath);
+    const backupsDir = getBackupsDirectory();
+    const backupFile = new File(backupsDir, filename);
 
-    if (!info.exists) {
+    if (!backupFile.exists) {
       return null;
     }
 
     // Return the path for sharing
-    return sourcePath;
+    return backupFile.uri;
   } catch (error) {
     console.error('Error exporting backup:', error);
     return null;
@@ -283,18 +277,23 @@ export async function exportBackup(filename: string): Promise<string | null> {
 // Import backup from external source
 export async function importBackup(uri: string): Promise<string | null> {
   try {
-    const filename = `imported-backup-${Date.now()}.json`;
-    const destPath = `${documentDirectory}backups/${filename}`;
-
-    // Ensure backups directory exists
-    const backupDir = `${documentDirectory}backups`;
-    const dirInfo = await getInfoAsync(backupDir);
-    if (!dirInfo.exists) {
-      await makeDirectoryAsync(backupDir, { intermediates: true });
+    const sourceFile = new File(uri);
+    if (!sourceFile.exists) {
+      return null;
     }
 
-    await copyAsync({ from: uri, to: destPath });
-    return destPath;
+    // Ensure backups directory exists
+    const backupsDir = await ensureBackupsDirectory();
+
+    // Create destination file
+    const filename = `imported-backup-${Date.now()}.json`;
+    const destFile = new File(backupsDir, filename);
+
+    // Copy content
+    const content = await sourceFile.text();
+    await destFile.write(content);
+
+    return destFile.uri;
   } catch (error) {
     console.error('Error importing backup:', error);
     return null;

@@ -1,14 +1,4 @@
-import {
-  documentDirectory,
-  cacheDirectory,
-  EncodingType,
-  getInfoAsync,
-  writeAsStringAsync,
-  readDirectoryAsync,
-  deleteAsync,
-  copyAsync,
-  makeDirectoryAsync,
-} from 'expo-file-system/legacy';
+import { File, Directory, Paths } from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
 
 /**
@@ -43,6 +33,25 @@ const DEFAULT_PRIVACY_OPTIONS: PrivacyOptions = {
   stripDateTime: false,
   stripCameraSettings: false,
 };
+
+// Get the privacy-safe directory
+function getPrivacySafeDirectory(): Directory {
+  return new Directory(Paths.document, 'privacy-safe');
+}
+
+// Ensure privacy-safe directory exists
+function ensurePrivacySafeDirectory(): Directory {
+  const dir = getPrivacySafeDirectory();
+  if (!dir.exists) {
+    dir.create();
+  }
+  return dir;
+}
+
+// Get the backups directory
+function getBackupsDirectory(): Directory {
+  return new Directory(Paths.document, 'backups');
+}
 
 // Check what metadata is present in a photo
 export async function analyzePhotoMetadata(uri: string): Promise<PhotoMetadata | null> {
@@ -89,29 +98,27 @@ export async function createPrivacySafeCopy(
   options: PrivacyOptions = DEFAULT_PRIVACY_OPTIONS
 ): Promise<string | null> {
   try {
-    // Create a copy in our app's document directory
-    const filename = `privacy-safe-${Date.now()}.jpg`;
-    const destUri = `${documentDirectory}privacy-safe/${filename}`;
-
     // Ensure directory exists
-    const dirInfo = await getInfoAsync(`${documentDirectory}privacy-safe`);
-    if (!dirInfo.exists) {
-      await makeDirectoryAsync(`${documentDirectory}privacy-safe`, {
-        intermediates: true,
-      });
+    const privacySafeDir = ensurePrivacySafeDirectory();
+
+    // Create destination file
+    const filename = `privacy-safe-${Date.now()}.jpg`;
+    const destFile = new File(privacySafeDir, filename);
+
+    // Read source file and copy
+    const sourceFile = new File(sourceUri);
+    if (!sourceFile.exists) {
+      console.error('Source file does not exist:', sourceUri);
+      return null;
     }
 
-    // Copy the file
+    // Copy the file content
     // Note: For full metadata stripping, would need native image processing
-    // This creates a copy that can be processed further
-    await copyAsync({
-      from: sourceUri,
-      to: destUri,
-    });
+    const content = await sourceFile.text();
+    await destFile.write(content);
 
     // Return the path to the copy
-    // In production, use a native module to actually strip EXIF data
-    return destUri;
+    return destFile.uri;
   } catch (error) {
     console.error('Error creating privacy-safe copy:', error);
     return null;
@@ -121,26 +128,28 @@ export async function createPrivacySafeCopy(
 // Secure delete - overwrites file before deletion
 export async function secureDelete(uri: string): Promise<boolean> {
   try {
-    const info = await getInfoAsync(uri);
-    if (!info.exists) return true;
+    const file = new File(uri);
+    if (!file.exists) return true;
 
     // Overwrite with random data before deletion
     // Note: This is a best-effort approach; SSD wear leveling may preserve data
-    if ('size' in info && info.size) {
-      const randomData = generateRandomString(Math.min(info.size, 1024 * 1024)); // Max 1MB
-      await writeAsStringAsync(uri, randomData, {
-        encoding: EncodingType.UTF8,
-      });
+    const fileSize = file.size || 0;
+    if (fileSize > 0) {
+      const randomData = generateRandomString(Math.min(fileSize, 1024 * 1024)); // Max 1MB
+      await file.write(randomData);
     }
 
     // Delete the file
-    await deleteAsync(uri, { idempotent: true });
+    file.delete();
     return true;
   } catch (error) {
     console.error('Error in secure delete:', error);
     // Still try regular deletion as fallback
     try {
-      await deleteAsync(uri, { idempotent: true });
+      const file = new File(uri);
+      if (file.exists) {
+        file.delete();
+      }
       return true;
     } catch {
       return false;
@@ -163,18 +172,30 @@ export async function secureBatchDelete(uris: string[]): Promise<number> {
 export async function clearAllAppData(): Promise<boolean> {
   try {
     // Clear document directory
-    if (documentDirectory) {
-      const contents = await readDirectoryAsync(documentDirectory);
+    const documentDir = new Directory(Paths.document);
+    if (documentDir.exists) {
+      const contents = documentDir.list();
       for (const item of contents) {
-        await secureDelete(`${documentDirectory}${item}`);
+        if (item instanceof File) {
+          await secureDelete(item.uri);
+        } else if (item instanceof Directory) {
+          // Recursively delete directory contents
+          await clearDirectory(item);
+          item.delete();
+        }
       }
     }
 
     // Clear cache directory
-    if (cacheDirectory) {
-      const contents = await readDirectoryAsync(cacheDirectory);
+    const cacheDir = new Directory(Paths.cache);
+    if (cacheDir.exists) {
+      const contents = cacheDir.list();
       for (const item of contents) {
-        await deleteAsync(`${cacheDirectory}${item}`, { idempotent: true });
+        if (item instanceof File) {
+          item.delete();
+        } else if (item instanceof Directory) {
+          item.delete();
+        }
       }
     }
 
@@ -182,6 +203,21 @@ export async function clearAllAppData(): Promise<boolean> {
   } catch (error) {
     console.error('Error clearing app data:', error);
     return false;
+  }
+}
+
+// Helper: Clear directory contents recursively
+async function clearDirectory(dir: Directory): Promise<void> {
+  if (!dir.exists) return;
+
+  const contents = dir.list();
+  for (const item of contents) {
+    if (item instanceof File) {
+      await secureDelete(item.uri);
+    } else if (item instanceof Directory) {
+      await clearDirectory(item);
+      item.delete();
+    }
   }
 }
 
@@ -198,20 +234,21 @@ export async function getStorageUsage(): Promise<{
 
   try {
     // Calculate document directory size
-    if (documentDirectory) {
-      documentDirSize = await calculateDirectorySize(documentDirectory);
+    const documentDir = new Directory(Paths.document);
+    if (documentDir.exists) {
+      documentDirSize = calculateDirectorySize(documentDir);
     }
 
     // Calculate cache directory size
-    if (cacheDirectory) {
-      cacheDirSize = await calculateDirectorySize(cacheDirectory);
+    const cacheDir = new Directory(Paths.cache);
+    if (cacheDir.exists) {
+      cacheDirSize = calculateDirectorySize(cacheDir);
     }
 
     // Calculate backups directory size specifically
-    const backupsPath = `${documentDirectory}backups`;
-    const backupsInfo = await getInfoAsync(backupsPath);
-    if (backupsInfo.exists) {
-      backupsDirSize = await calculateDirectorySize(backupsPath);
+    const backupsDir = getBackupsDirectory();
+    if (backupsDir.exists) {
+      backupsDirSize = calculateDirectorySize(backupsDir);
     }
   } catch (error) {
     console.error('Error calculating storage usage:', error);
@@ -226,20 +263,19 @@ export async function getStorageUsage(): Promise<{
 }
 
 // Helper: Calculate directory size recursively
-async function calculateDirectorySize(path: string): Promise<number> {
+function calculateDirectorySize(dir: Directory): number {
   let totalSize = 0;
 
   try {
-    const info = await getInfoAsync(path);
-    if (!info.exists) return 0;
+    if (!dir.exists) return 0;
 
-    if (info.isDirectory) {
-      const contents = await readDirectoryAsync(path);
-      for (const item of contents) {
-        totalSize += await calculateDirectorySize(`${path}/${item}`);
+    const contents = dir.list();
+    for (const item of contents) {
+      if (item instanceof File) {
+        totalSize += item.size || 0;
+      } else if (item instanceof Directory) {
+        totalSize += calculateDirectorySize(item);
       }
-    } else if ('size' in info) {
-      totalSize = info.size || 0;
     }
   } catch {
     // Ignore errors for inaccessible files
