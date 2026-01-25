@@ -15,3 +15,5 @@ export {
   type CastDevice,
   type CastStateInfo,
 } from './chromecastService';
+
+export { weatherService } from './weatherService';

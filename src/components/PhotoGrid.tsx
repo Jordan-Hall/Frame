@@ -8,13 +8,13 @@ import {
   Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Photo } from '../types';
+import { MediaItem } from '../types';
 import { COLORS, SPACING, BORDER_RADIUS } from '../constants';
 
 interface PhotoGridProps {
-  photos: Photo[];
-  onPhotoPress?: (photo: Photo, index: number) => void;
-  onPhotoLongPress?: (photo: Photo, index: number) => void;
+  photos: MediaItem[];
+  onPhotoPress?: (photo: MediaItem, index: number) => void;
+  onPhotoLongPress?: (photo: MediaItem, index: number) => void;
   selectable?: boolean;
   selectedIds?: Set<string>;
   onSelectionChange?: (selectedIds: Set<string>) => void;
@@ -34,7 +34,7 @@ export function PhotoGrid({
 }: PhotoGridProps) {
   const photoSize = (width - SPACING.md * 2 - SPACING.sm * (numColumns - 1)) / numColumns;
 
-  const handlePress = (photo: Photo, index: number) => {
+  const handlePress = (photo: MediaItem, index: number) => {
     if (selectable && onSelectionChange) {
       const newSelection = new Set(selectedIds);
       if (newSelection.has(photo.id)) {
@@ -48,8 +48,10 @@ export function PhotoGrid({
     }
   };
 
-  const renderPhoto = ({ item, index }: { item: Photo; index: number }) => {
+  const renderPhoto = ({ item, index }: { item: MediaItem; index: number }) => {
     const isSelected = selectedIds.has(item.id);
+    const isVideo = item.type === 'video';
+    const imageUri = isVideo && item.thumbnailUri ? item.thumbnailUri : item.uri;
 
     return (
       <TouchableOpacity
@@ -63,10 +65,15 @@ export function PhotoGrid({
         activeOpacity={0.7}
       >
         <Image
-          source={{ uri: item.uri }}
+          source={{ uri: imageUri }}
           style={styles.photo}
           resizeMode="cover"
         />
+        {isVideo && (
+          <View style={styles.videoIndicator}>
+            <Ionicons name="play-circle" size={24} color={COLORS.text} />
+          </View>
+        )}
         {selectable && (
           <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
             {isSelected && (
@@ -128,5 +135,12 @@ const styles = StyleSheet.create({
   checkboxSelected: {
     backgroundColor: COLORS.primary,
     borderColor: COLORS.primary,
+  },
+  videoIndicator: {
+    position: 'absolute',
+    bottom: SPACING.sm,
+    left: SPACING.sm,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: 12,
   },
 });

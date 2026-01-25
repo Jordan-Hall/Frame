@@ -3,15 +3,28 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { v4 as uuidv4 } from 'uuid';
 import {
   Album,
+  MediaItem,
   Photo,
+  Reaction,
   ConnectedDevice,
   PendingConnection,
   SlideshowSettings,
+  FrameSettings,
+  GestureSettings,
   DeviceInfo,
   AppMode,
   FrameState,
+  FrameNotification,
+  CloudAccount,
+  WeatherData,
 } from '../types';
-import { DEFAULT_SLIDESHOW_SETTINGS, STORAGE_KEYS } from '../constants';
+import {
+  DEFAULT_SLIDESHOW_SETTINGS,
+  DEFAULT_FRAME_SETTINGS,
+  DEFAULT_GESTURE_SETTINGS,
+  STORAGE_KEYS,
+  generateInviteCode,
+} from '../constants';
 
 interface AppState {
   // Albums
@@ -19,8 +32,17 @@ interface AppState {
   addAlbum: (name: string) => Album;
   updateAlbum: (id: string, updates: Partial<Album>) => void;
   deleteAlbum: (id: string) => void;
-  addPhotosToAlbum: (albumId: string, photos: Photo[]) => void;
+  addPhotosToAlbum: (albumId: string, photos: MediaItem[]) => void;
+  addMediaToAlbum: (albumId: string, media: MediaItem[]) => void;
   removePhotoFromAlbum: (albumId: string, photoId: string) => void;
+  removeMediaFromAlbum: (albumId: string, mediaId: string) => void;
+
+  // Media actions (favorites, hide, reactions)
+  toggleFavorite: (albumId: string, mediaId: string) => void;
+  toggleHideMedia: (albumId: string, mediaId: string) => void;
+  addReaction: (albumId: string, mediaId: string, emoji: string, userId: string, userName: string) => void;
+  removeReaction: (albumId: string, mediaId: string, reactionId: string) => void;
+  updateCaption: (albumId: string, mediaId: string, caption: string) => void;
 
   // Connections
   connectedDevices: ConnectedDevice[];
@@ -29,10 +51,17 @@ interface AppState {
   approveConnection: (connectionId: string) => void;
   rejectConnection: (connectionId: string) => void;
   removeConnectedDevice: (deviceId: string) => void;
+  updateDeviceActivity: (deviceId: string) => void;
 
   // Settings
   slideshowSettings: SlideshowSettings;
   updateSlideshowSettings: (settings: Partial<SlideshowSettings>) => void;
+
+  frameSettings: FrameSettings;
+  updateFrameSettings: (settings: Partial<FrameSettings>) => void;
+
+  gestureSettings: GestureSettings;
+  updateGestureSettings: (settings: Partial<GestureSettings>) => void;
 
   // Device Info
   deviceInfo: DeviceInfo | null;
@@ -47,8 +76,25 @@ interface AppState {
   setCurrentAlbum: (albumId: string | null) => void;
   setIsPlaying: (isPlaying: boolean) => void;
   setCurrentPhotoIndex: (index: number) => void;
+  setIsSleeping: (isSleeping: boolean) => void;
+  updateLastInteraction: () => void;
   nextPhoto: () => void;
   previousPhoto: () => void;
+
+  // Weather
+  weatherData: WeatherData | null;
+  setWeatherData: (data: WeatherData | null) => void;
+
+  // Notifications
+  notifications: FrameNotification[];
+  addNotification: (notification: Omit<FrameNotification, 'id' | 'createdAt' | 'read'>) => void;
+  markNotificationRead: (id: string) => void;
+  clearNotifications: () => void;
+
+  // Cloud Accounts
+  cloudAccounts: CloudAccount[];
+  addCloudAccount: (account: Omit<CloudAccount, 'id' | 'connectedAt'>) => void;
+  removeCloudAccount: (id: string) => void;
 
   // Persistence
   loadFromStorage: () => Promise<void>;
@@ -65,13 +111,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   connectedDevices: [],
   pendingConnections: [],
   slideshowSettings: DEFAULT_SLIDESHOW_SETTINGS,
+  frameSettings: DEFAULT_FRAME_SETTINGS,
+  gestureSettings: DEFAULT_GESTURE_SETTINGS,
   deviceInfo: null,
   appMode: 'frame',
   frameState: {
     currentAlbumId: null,
     isPlaying: false,
     currentPhotoIndex: 0,
+    isSleeping: false,
+    lastInteractionAt: Date.now(),
   },
+  weatherData: null,
+  notifications: [],
+  cloudAccounts: [],
   isInitialized: false,
 
   // Album actions
@@ -110,16 +163,21 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
   },
 
-  addPhotosToAlbum: (albumId: string, photos: Photo[]) => {
+  // Legacy method for backwards compatibility
+  addPhotosToAlbum: (albumId: string, photos: MediaItem[]) => {
+    get().addMediaToAlbum(albumId, photos);
+  },
+
+  addMediaToAlbum: (albumId: string, media: MediaItem[]) => {
     set((state) => {
       const newAlbums = state.albums.map((album) => {
         if (album.id === albumId) {
           const existingIds = new Set(album.photos.map((p) => p.id));
-          const newPhotos = photos.filter((p) => !existingIds.has(p.id));
+          const newMedia = media.filter((m) => !existingIds.has(m.id));
           return {
             ...album,
-            photos: [...album.photos, ...newPhotos],
-            coverPhoto: album.coverPhoto || newPhotos[0]?.uri,
+            photos: [...album.photos, ...newMedia],
+            coverPhoto: album.coverPhoto || newMedia[0]?.uri,
             updatedAt: Date.now(),
           };
         }
@@ -131,14 +189,131 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   removePhotoFromAlbum: (albumId: string, photoId: string) => {
+    get().removeMediaFromAlbum(albumId, photoId);
+  },
+
+  removeMediaFromAlbum: (albumId: string, mediaId: string) => {
     set((state) => {
       const newAlbums = state.albums.map((album) => {
         if (album.id === albumId) {
-          const newPhotos = album.photos.filter((p) => p.id !== photoId);
+          const newPhotos = album.photos.filter((p) => p.id !== mediaId);
           return {
             ...album,
             photos: newPhotos,
-            coverPhoto: album.coverPhoto === photoId ? newPhotos[0]?.uri : album.coverPhoto,
+            coverPhoto: album.coverPhoto === mediaId ? newPhotos[0]?.uri : album.coverPhoto,
+            updatedAt: Date.now(),
+          };
+        }
+        return album;
+      });
+      get().saveToStorage();
+      return { albums: newAlbums };
+    });
+  },
+
+  // Media actions
+  toggleFavorite: (albumId: string, mediaId: string) => {
+    set((state) => {
+      const newAlbums = state.albums.map((album) => {
+        if (album.id === albumId) {
+          return {
+            ...album,
+            photos: album.photos.map((photo) =>
+              photo.id === mediaId
+                ? { ...photo, isFavorite: !photo.isFavorite }
+                : photo
+            ),
+            updatedAt: Date.now(),
+          };
+        }
+        return album;
+      });
+      get().saveToStorage();
+      return { albums: newAlbums };
+    });
+  },
+
+  toggleHideMedia: (albumId: string, mediaId: string) => {
+    set((state) => {
+      const newAlbums = state.albums.map((album) => {
+        if (album.id === albumId) {
+          return {
+            ...album,
+            photos: album.photos.map((photo) =>
+              photo.id === mediaId
+                ? { ...photo, isHidden: !photo.isHidden }
+                : photo
+            ),
+            updatedAt: Date.now(),
+          };
+        }
+        return album;
+      });
+      get().saveToStorage();
+      return { albums: newAlbums };
+    });
+  },
+
+  addReaction: (albumId: string, mediaId: string, emoji: string, userId: string, userName: string) => {
+    const reaction: Reaction = {
+      id: uuidv4(),
+      emoji,
+      userId,
+      userName,
+      createdAt: Date.now(),
+    };
+    set((state) => {
+      const newAlbums = state.albums.map((album) => {
+        if (album.id === albumId) {
+          return {
+            ...album,
+            photos: album.photos.map((photo) =>
+              photo.id === mediaId
+                ? { ...photo, reactions: [...photo.reactions, reaction] }
+                : photo
+            ),
+            updatedAt: Date.now(),
+          };
+        }
+        return album;
+      });
+      get().saveToStorage();
+      return { albums: newAlbums };
+    });
+  },
+
+  removeReaction: (albumId: string, mediaId: string, reactionId: string) => {
+    set((state) => {
+      const newAlbums = state.albums.map((album) => {
+        if (album.id === albumId) {
+          return {
+            ...album,
+            photos: album.photos.map((photo) =>
+              photo.id === mediaId
+                ? { ...photo, reactions: photo.reactions.filter((r) => r.id !== reactionId) }
+                : photo
+            ),
+            updatedAt: Date.now(),
+          };
+        }
+        return album;
+      });
+      get().saveToStorage();
+      return { albums: newAlbums };
+    });
+  },
+
+  updateCaption: (albumId: string, mediaId: string, caption: string) => {
+    set((state) => {
+      const newAlbums = state.albums.map((album) => {
+        if (album.id === albumId) {
+          return {
+            ...album,
+            photos: album.photos.map((photo) =>
+              photo.id === mediaId
+                ? { ...photo, caption }
+                : photo
+            ),
             updatedAt: Date.now(),
           };
         }
@@ -173,6 +348,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         address: pending.address,
         connectedAt: Date.now(),
         approved: true,
+        lastActiveAt: Date.now(),
+        photoCount: 0,
       };
 
       const newState = {
@@ -200,11 +377,39 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
   },
 
+  updateDeviceActivity: (deviceId: string) => {
+    set((state) => ({
+      connectedDevices: state.connectedDevices.map((d) =>
+        d.id === deviceId ? { ...d, lastActiveAt: Date.now() } : d
+      ),
+    }));
+  },
+
   // Settings actions
   updateSlideshowSettings: (settings: Partial<SlideshowSettings>) => {
     set((state) => {
       const newState = {
         slideshowSettings: { ...state.slideshowSettings, ...settings },
+      };
+      get().saveToStorage();
+      return newState;
+    });
+  },
+
+  updateFrameSettings: (settings: Partial<FrameSettings>) => {
+    set((state) => {
+      const newState = {
+        frameSettings: { ...state.frameSettings, ...settings },
+      };
+      get().saveToStorage();
+      return newState;
+    });
+  },
+
+  updateGestureSettings: (settings: Partial<GestureSettings>) => {
+    set((state) => {
+      const newState = {
+        gestureSettings: { ...state.gestureSettings, ...settings },
       };
       get().saveToStorage();
       return newState;
@@ -243,12 +448,29 @@ export const useAppStore = create<AppState>((set, get) => ({
     }));
   },
 
+  setIsSleeping: (isSleeping: boolean) => {
+    set((state) => ({
+      frameState: { ...state.frameState, isSleeping },
+    }));
+  },
+
+  updateLastInteraction: () => {
+    set((state) => ({
+      frameState: { ...state.frameState, lastInteractionAt: Date.now() },
+    }));
+  },
+
   nextPhoto: () => {
     const state = get();
     const album = state.albums.find((a) => a.id === state.frameState.currentAlbumId);
     if (!album) return;
 
-    const nextIndex = (state.frameState.currentPhotoIndex + 1) % album.photos.length;
+    // Filter out hidden photos
+    const visiblePhotos = album.photos.filter((p) => !p.isHidden);
+    if (visiblePhotos.length === 0) return;
+
+    const currentIndex = state.frameState.currentPhotoIndex;
+    const nextIndex = (currentIndex + 1) % visiblePhotos.length;
     set((state) => ({
       frameState: { ...state.frameState, currentPhotoIndex: nextIndex },
     }));
@@ -259,39 +481,143 @@ export const useAppStore = create<AppState>((set, get) => ({
     const album = state.albums.find((a) => a.id === state.frameState.currentAlbumId);
     if (!album) return;
 
-    const prevIndex =
-      state.frameState.currentPhotoIndex === 0
-        ? album.photos.length - 1
-        : state.frameState.currentPhotoIndex - 1;
+    // Filter out hidden photos
+    const visiblePhotos = album.photos.filter((p) => !p.isHidden);
+    if (visiblePhotos.length === 0) return;
+
+    const currentIndex = state.frameState.currentPhotoIndex;
+    const prevIndex = currentIndex === 0 ? visiblePhotos.length - 1 : currentIndex - 1;
     set((state) => ({
       frameState: { ...state.frameState, currentPhotoIndex: prevIndex },
     }));
   },
 
+  // Weather
+  setWeatherData: (data: WeatherData | null) => {
+    set({ weatherData: data });
+  },
+
+  // Notifications
+  addNotification: (notification) => {
+    const newNotification: FrameNotification = {
+      ...notification,
+      id: uuidv4(),
+      createdAt: Date.now(),
+      read: false,
+    };
+    set((state) => ({
+      notifications: [newNotification, ...state.notifications].slice(0, 100), // Keep last 100
+    }));
+  },
+
+  markNotificationRead: (id: string) => {
+    set((state) => ({
+      notifications: state.notifications.map((n) =>
+        n.id === id ? { ...n, read: true } : n
+      ),
+    }));
+  },
+
+  clearNotifications: () => {
+    set({ notifications: [] });
+  },
+
+  // Cloud Accounts
+  addCloudAccount: (account) => {
+    const newAccount: CloudAccount = {
+      ...account,
+      id: uuidv4(),
+      connectedAt: Date.now(),
+    };
+    set((state) => ({
+      cloudAccounts: [...state.cloudAccounts, newAccount],
+    }));
+    get().saveToStorage();
+  },
+
+  removeCloudAccount: (id: string) => {
+    set((state) => ({
+      cloudAccounts: state.cloudAccounts.filter((a) => a.id !== id),
+    }));
+    get().saveToStorage();
+  },
+
   // Persistence
   loadFromStorage: async () => {
     try {
-      const [albumsData, settingsData, deviceData, devicesData, modeData, frameData] =
-        await Promise.all([
-          AsyncStorage.getItem(STORAGE_KEYS.ALBUMS),
-          AsyncStorage.getItem(STORAGE_KEYS.SETTINGS),
-          AsyncStorage.getItem(STORAGE_KEYS.DEVICE_INFO),
-          AsyncStorage.getItem(STORAGE_KEYS.CONNECTED_DEVICES),
-          AsyncStorage.getItem(STORAGE_KEYS.APP_MODE),
-          AsyncStorage.getItem(STORAGE_KEYS.FRAME_STATE),
-        ]);
+      const [
+        albumsData,
+        slideshowSettingsData,
+        frameSettingsData,
+        gestureSettingsData,
+        deviceData,
+        devicesData,
+        modeData,
+        frameData,
+        cloudData,
+      ] = await Promise.all([
+        AsyncStorage.getItem(STORAGE_KEYS.ALBUMS),
+        AsyncStorage.getItem(STORAGE_KEYS.SLIDESHOW_SETTINGS),
+        AsyncStorage.getItem(STORAGE_KEYS.FRAME_SETTINGS),
+        AsyncStorage.getItem(STORAGE_KEYS.GESTURE_SETTINGS),
+        AsyncStorage.getItem(STORAGE_KEYS.DEVICE_INFO),
+        AsyncStorage.getItem(STORAGE_KEYS.CONNECTED_DEVICES),
+        AsyncStorage.getItem(STORAGE_KEYS.APP_MODE),
+        AsyncStorage.getItem(STORAGE_KEYS.FRAME_STATE),
+        AsyncStorage.getItem(STORAGE_KEYS.CLOUD_ACCOUNTS),
+      ]);
+
+      // Handle legacy settings migration
+      let slideshowSettings = DEFAULT_SLIDESHOW_SETTINGS;
+      if (slideshowSettingsData) {
+        slideshowSettings = { ...DEFAULT_SLIDESHOW_SETTINGS, ...JSON.parse(slideshowSettingsData) };
+      } else {
+        // Try loading from legacy key
+        const legacySettings = await AsyncStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (legacySettings) {
+          slideshowSettings = { ...DEFAULT_SLIDESHOW_SETTINGS, ...JSON.parse(legacySettings) };
+        }
+      }
+
+      // Initialize frame settings with invite code if not present
+      let frameSettings = DEFAULT_FRAME_SETTINGS;
+      if (frameSettingsData) {
+        frameSettings = { ...DEFAULT_FRAME_SETTINGS, ...JSON.parse(frameSettingsData) };
+      }
+      if (!frameSettings.inviteCode) {
+        frameSettings.inviteCode = generateInviteCode();
+      }
+
+      // Migrate albums to include new MediaItem fields
+      let albums: Album[] = [];
+      if (albumsData) {
+        const parsed = JSON.parse(albumsData);
+        albums = parsed.map((album: Album) => ({
+          ...album,
+          photos: album.photos.map((photo: any) => ({
+            ...photo,
+            type: photo.type || 'photo',
+            isHidden: photo.isHidden ?? false,
+            isFavorite: photo.isFavorite ?? false,
+            reactions: photo.reactions ?? [],
+          })),
+        }));
+      }
 
       set({
-        albums: albumsData ? JSON.parse(albumsData) : [],
-        slideshowSettings: settingsData
-          ? JSON.parse(settingsData)
-          : DEFAULT_SLIDESHOW_SETTINGS,
+        albums,
+        slideshowSettings,
+        frameSettings,
+        gestureSettings: gestureSettingsData
+          ? { ...DEFAULT_GESTURE_SETTINGS, ...JSON.parse(gestureSettingsData) }
+          : DEFAULT_GESTURE_SETTINGS,
         deviceInfo: deviceData ? JSON.parse(deviceData) : null,
         connectedDevices: devicesData ? JSON.parse(devicesData) : [],
         appMode: modeData ? (JSON.parse(modeData) as AppMode) : 'frame',
         frameState: frameData
-          ? JSON.parse(frameData)
-          : { currentAlbumId: null, isPlaying: false, currentPhotoIndex: 0 },
+          ? { ...JSON.parse(frameData), isSleeping: false, lastInteractionAt: Date.now() }
+          : { currentAlbumId: null, isPlaying: false, currentPhotoIndex: 0, isSleeping: false, lastInteractionAt: Date.now() },
+        cloudAccounts: cloudData ? JSON.parse(cloudData) : [],
         isInitialized: true,
       });
     } catch (error) {
@@ -305,17 +631,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       await Promise.all([
         AsyncStorage.setItem(STORAGE_KEYS.ALBUMS, JSON.stringify(state.albums)),
-        AsyncStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.slideshowSettings)),
-        AsyncStorage.setItem(
-          STORAGE_KEYS.DEVICE_INFO,
-          JSON.stringify(state.deviceInfo)
-        ),
-        AsyncStorage.setItem(
-          STORAGE_KEYS.CONNECTED_DEVICES,
-          JSON.stringify(state.connectedDevices)
-        ),
+        AsyncStorage.setItem(STORAGE_KEYS.SLIDESHOW_SETTINGS, JSON.stringify(state.slideshowSettings)),
+        AsyncStorage.setItem(STORAGE_KEYS.FRAME_SETTINGS, JSON.stringify(state.frameSettings)),
+        AsyncStorage.setItem(STORAGE_KEYS.GESTURE_SETTINGS, JSON.stringify(state.gestureSettings)),
+        AsyncStorage.setItem(STORAGE_KEYS.DEVICE_INFO, JSON.stringify(state.deviceInfo)),
+        AsyncStorage.setItem(STORAGE_KEYS.CONNECTED_DEVICES, JSON.stringify(state.connectedDevices)),
         AsyncStorage.setItem(STORAGE_KEYS.APP_MODE, JSON.stringify(state.appMode)),
         AsyncStorage.setItem(STORAGE_KEYS.FRAME_STATE, JSON.stringify(state.frameState)),
+        AsyncStorage.setItem(STORAGE_KEYS.CLOUD_ACCOUNTS, JSON.stringify(state.cloudAccounts)),
       ]);
     } catch (error) {
       console.error('Failed to save to storage:', error);

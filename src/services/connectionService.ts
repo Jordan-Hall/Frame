@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { Photo, ConnectedDevice, PendingConnection } from '../types';
+import { MediaItem, ConnectedDevice, PendingConnection } from '../types';
 import { SERVER_PORT } from '../constants';
 
 // Types for communication protocol
@@ -33,7 +33,7 @@ class ConnectionManager {
   private connectedDevices: Map<string, ConnectedDevice> = new Map();
   private pendingConnections: Map<string, PendingConnection> = new Map();
   private onConnectionRequest?: (connection: PendingConnection) => void;
-  private onPhotosReceived?: (photos: Photo[], albumId?: string) => void;
+  private onPhotosReceived?: (photos: MediaItem[], albumId?: string) => void;
 
   private constructor() {}
 
@@ -48,7 +48,7 @@ class ConnectionManager {
     this.onConnectionRequest = callback;
   }
 
-  setOnPhotosReceived(callback: (photos: Photo[], albumId?: string) => void) {
+  setOnPhotosReceived(callback: (photos: MediaItem[], albumId?: string) => void) {
     this.onPhotosReceived = callback;
   }
 
@@ -135,12 +135,19 @@ class ConnectionManager {
       return { success: false, message: 'Device not connected' };
     }
 
-    // Convert to Photo objects
-    const photos: Photo[] = message.photos.map((p) => ({
+    // Convert to MediaItem objects
+    const photos: MediaItem[] = message.photos.map((p) => ({
       id: uuidv4(),
       uri: p.uri,
       filename: p.filename,
+      type: 'photo' as const,
       createdAt: Date.now(),
+      isHidden: false,
+      isFavorite: false,
+      reactions: [],
+      senderId: message.deviceId,
+      receivedAt: Date.now(),
+      importSource: 'received' as const,
     }));
 
     this.onPhotosReceived?.(photos, message.albumId);

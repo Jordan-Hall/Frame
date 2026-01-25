@@ -12,12 +12,22 @@ import { useNavigation, useRoute, RouteProp, useFocusEffect } from '@react-navig
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
-import { RootStackParamList } from '../types';
+import { RootStackParamList, GestureAction } from '../types';
 import { COLORS, SPACING, FONT_SIZES } from '../constants';
-import { SlideshowViewer, Button, CastButton, CastBanner } from '../components';
+import {
+  Button,
+  CastButton,
+  CastBanner,
+  MediaViewer,
+  ClockOverlay,
+  WeatherOverlay,
+  CaptionOverlay,
+  PhotoInfoOverlay,
+} from '../components';
 import { useSlideshow } from '../hooks/useSlideshow';
 import { useTVDetection, useTVRemoteHandler, TV_EVENT_TYPES } from '../hooks/useTVDetection';
 import { useChromecast } from '../hooks/useChromecast';
+import { useGestures } from '../hooks/useGestures';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteType = RouteProp<RootStackParamList, 'Slideshow'>;
@@ -28,56 +38,118 @@ export function SlideshowScreen() {
   const { albumId } = route.params;
   const { isTV } = useTVDetection();
 
-  const { albums, slideshowSettings, setCurrentAlbum, setIsPlaying } = useAppStore();
+  const {
+    albums,
+    slideshowSettings,
+    gestureSettings,
+    frameSettings,
+    deviceInfo,
+    setCurrentAlbum,
+    toggleFavorite,
+    toggleHideMedia,
+    addReaction,
+    removeReaction,
+    updateLastInteraction,
+  } = useAppStore();
   const album = albums.find((a) => a.id === albumId);
 
   const {
-    currentPhoto,
+    currentMedia,
     currentIndex,
-    totalPhotos,
+    totalMedia,
     isPlaying,
+    isVideo,
     play,
     pause,
     next,
     previous,
+    onVideoEnd,
   } = useSlideshow(albumId);
 
   const {
     isConnected: isCasting,
-    deviceName: castDeviceName,
     castPhoto,
-    castSlideshow,
     stopCasting,
     nextPhoto: castNext,
     previousPhoto: castPrevious,
   } = useChromecast();
 
   const [showControls, setShowControls] = useState(true);
-  const [previousPhotoState, setPreviousPhotoState] = useState(currentPhoto);
+  const [showInfoOverlay, setShowInfoOverlay] = useState(false);
+  const [previousMediaState, setPreviousMediaState] = useState(currentMedia);
 
-  // Track previous photo for transitions
-  useEffect(() => {
-    if (currentPhoto?.id !== previousPhotoState?.id) {
-      setPreviousPhotoState(currentPhoto);
+  // Handle gesture actions
+  const handleGestureAction = useCallback((action: GestureAction) => {
+    updateLastInteraction();
+
+    switch (action) {
+      case 'next':
+        handleNext();
+        break;
+      case 'previous':
+        handlePrevious();
+        break;
+      case 'play_pause':
+        if (isPlaying) {
+          pause();
+        } else {
+          play();
+        }
+        setShowControls(true);
+        break;
+      case 'toggle_info':
+        setShowInfoOverlay(true);
+        break;
+      case 'toggle_favorite':
+        if (currentMedia && album) {
+          toggleFavorite(album.id, currentMedia.id);
+        }
+        break;
+      case 'hide_photo':
+        if (currentMedia && album) {
+          toggleHideMedia(album.id, currentMedia.id);
+          next(); // Move to next after hiding
+        }
+        break;
+      case 'exit':
+        handleExit();
+        break;
+      case 'show_menu':
+        setShowControls(true);
+        break;
     }
-  }, [currentPhoto?.id]);
+  }, [isPlaying, currentMedia, album, play, pause, next, previous, toggleFavorite, toggleHideMedia, updateLastInteraction]);
+
+  // Setup gestures (only on non-TV devices when controls are hidden)
+  const { panResponder } = useGestures({
+    settings: gestureSettings,
+    onAction: handleGestureAction,
+    enabled: !isTV && !showControls && !showInfoOverlay,
+  });
+
+  // Track previous media for transitions
+  useEffect(() => {
+    if (currentMedia?.id !== previousMediaState?.id) {
+      setPreviousMediaState(currentMedia);
+    }
+  }, [currentMedia?.id]);
 
   // Cast photo when it changes and we're casting
   useEffect(() => {
-    if (isCasting && currentPhoto && album) {
-      castPhoto(currentPhoto, album.name);
+    if (isCasting && currentMedia && album) {
+      castPhoto(currentMedia, album.name);
     }
-  }, [currentPhoto?.id, isCasting]);
+  }, [currentMedia?.id, isCasting]);
 
-  // Auto-hide controls after 3 seconds of inactivity
+  // Auto-hide controls based on settings
   useEffect(() => {
-    if (isPlaying && showControls) {
+    if (isPlaying && showControls && slideshowSettings.autoHideOverlays) {
       const timer = setTimeout(() => {
         setShowControls(false);
-      }, 3000);
+      }, slideshowSettings.overlayTimeout);
       return () => clearTimeout(timer);
     }
-  }, [isPlaying, showControls]);
+  }, [isPlaying, showControls, slideshowSettings.autoHideOverlays, slideshowSettings.overlayTimeout]);
 
   // Set current album and start playing when screen loads
   useEffect(() => {
@@ -95,6 +167,10 @@ export function SlideshowScreen() {
   useFocusEffect(
     useCallback(() => {
       const onBackPress = () => {
+        if (showInfoOverlay) {
+          setShowInfoOverlay(false);
+          return true;
+        }
         if (!showControls) {
           setShowControls(true);
           return true;
@@ -105,11 +181,13 @@ export function SlideshowScreen() {
 
       const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
       return () => subscription.remove();
-    }, [showControls, pause])
+    }, [showControls, showInfoOverlay, pause])
   );
 
   // Handle TV remote events
   useTVRemoteHandler((event) => {
+    updateLastInteraction();
+
     switch (event.eventType) {
       case TV_EVENT_TYPES.SELECT:
       case TV_EVENT_TYPES.PLAY_PAUSE:
@@ -129,12 +207,16 @@ export function SlideshowScreen() {
         setShowControls(true);
         break;
       case TV_EVENT_TYPES.UP:
+        setShowInfoOverlay(true);
+        break;
       case TV_EVENT_TYPES.DOWN:
         setShowControls(true);
         break;
       case TV_EVENT_TYPES.BACK:
       case TV_EVENT_TYPES.MENU:
-        if (showControls) {
+        if (showInfoOverlay) {
+          setShowInfoOverlay(false);
+        } else if (showControls) {
           navigation.goBack();
         } else {
           setShowControls(true);
@@ -144,6 +226,7 @@ export function SlideshowScreen() {
   });
 
   const handleTap = () => {
+    updateLastInteraction();
     setShowControls(!showControls);
   };
 
@@ -169,13 +252,40 @@ export function SlideshowScreen() {
     }
   };
 
-  const handleStartCastSlideshow = async () => {
-    if (album && album.photos.length > 0) {
-      await castSlideshow(album.photos, album.name, slideshowSettings.displayDuration);
+  const handleVideoEnd = () => {
+    onVideoEnd();
+    if (isCasting) {
+      castNext();
     }
   };
 
-  if (!album || album.photos.length === 0) {
+  const handleToggleFavorite = () => {
+    if (currentMedia && album) {
+      toggleFavorite(album.id, currentMedia.id);
+    }
+  };
+
+  const handleHideMedia = () => {
+    if (currentMedia && album) {
+      toggleHideMedia(album.id, currentMedia.id);
+      setShowInfoOverlay(false);
+      next();
+    }
+  };
+
+  const handleAddReaction = (emoji: string) => {
+    if (currentMedia && album && deviceInfo) {
+      addReaction(album.id, currentMedia.id, emoji, deviceInfo.id, frameSettings.name);
+    }
+  };
+
+  const handleRemoveReaction = (reactionId: string) => {
+    if (currentMedia && album) {
+      removeReaction(album.id, currentMedia.id, reactionId);
+    }
+  };
+
+  if (!album || totalMedia === 0) {
     return (
       <View style={styles.container}>
         <View style={styles.emptyState}>
@@ -192,15 +302,45 @@ export function SlideshowScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} {...(!isTV && !showControls ? panResponder.panHandlers : {})}>
       <StatusBar hidden={!showControls} />
 
-      <SlideshowViewer
-        currentPhoto={currentPhoto}
-        previousPhoto={previousPhotoState}
+      {/* Main Media Viewer */}
+      <MediaViewer
+        currentMedia={currentMedia}
+        previousMedia={previousMediaState}
         settings={slideshowSettings}
         onTap={handleTap}
+        onVideoEnd={handleVideoEnd}
+        isPaused={!isPlaying}
       />
+
+      {/* Clock Overlay */}
+      {slideshowSettings.showClock && !showControls && (
+        <ClockOverlay
+          position={slideshowSettings.clockPosition}
+          format={slideshowSettings.clockFormat}
+          showDate
+        />
+      )}
+
+      {/* Weather Overlay */}
+      {slideshowSettings.showWeather && !showControls && (
+        <WeatherOverlay
+          position={slideshowSettings.weatherPosition}
+          unit={slideshowSettings.weatherUnit}
+        />
+      )}
+
+      {/* Caption Overlay */}
+      {slideshowSettings.showCaptions && !showControls && currentMedia && (
+        <CaptionOverlay
+          media={currentMedia}
+          position={slideshowSettings.captionPosition}
+          size={slideshowSettings.captionSize}
+          showSender={!frameSettings.hidePhotoInfo}
+        />
+      )}
 
       {/* Cast Banner - shown when casting */}
       {isCasting && showControls && (
@@ -222,15 +362,31 @@ export function SlideshowScreen() {
                 {album.name}
               </Text>
               <Text style={styles.photoCounter}>
-                {currentIndex + 1} / {totalPhotos}
+                {currentIndex + 1} / {totalMedia}
+                {isVideo && ' (Video)'}
               </Text>
             </View>
-            {/* Cast Button - visible on mobile, hidden on TV (TV doesn't cast to itself) */}
-            {!isTV ? (
-              <CastButton size="medium" />
-            ) : (
-              <View style={styles.iconButton} />
-            )}
+            <View style={styles.topBarRight}>
+              {/* Info button */}
+              <TouchableOpacity
+                onPress={() => setShowInfoOverlay(true)}
+                style={styles.iconButton}
+              >
+                <Ionicons name="information-circle-outline" size={26} color={COLORS.text} />
+              </TouchableOpacity>
+              {/* Favorite button */}
+              <TouchableOpacity onPress={handleToggleFavorite} style={styles.iconButton}>
+                <Ionicons
+                  name={currentMedia?.isFavorite ? 'heart' : 'heart-outline'}
+                  size={26}
+                  color={currentMedia?.isFavorite ? COLORS.heart : COLORS.text}
+                />
+              </TouchableOpacity>
+              {/* Cast Button - visible on mobile, hidden on TV */}
+              {!isTV ? (
+                <CastButton size="medium" />
+              ) : null}
+            </View>
           </View>
 
           {/* Bottom Controls */}
@@ -261,13 +417,25 @@ export function SlideshowScreen() {
               <View
                 style={[
                   styles.progressBar,
-                  { width: `${((currentIndex + 1) / totalPhotos) * 100}%` },
+                  { width: `${((currentIndex + 1) / totalMedia) * 100}%` },
                 ]}
               />
             </View>
           </View>
         </View>
       )}
+
+      {/* Photo Info Overlay (Bottom Sheet) */}
+      <PhotoInfoOverlay
+        media={currentMedia}
+        visible={showInfoOverlay}
+        onClose={() => setShowInfoOverlay(false)}
+        onToggleFavorite={handleToggleFavorite}
+        onHide={handleHideMedia}
+        onAddReaction={handleAddReaction}
+        onDeleteReaction={handleRemoveReaction}
+        currentUserId={deviceInfo?.id}
+      />
     </View>
   );
 }
@@ -314,6 +482,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   albumInfo: {
+    flex: 1,
     alignItems: 'center',
   },
   albumName: {
@@ -325,6 +494,10 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.sm,
     color: COLORS.textSecondary,
     marginTop: 2,
+  },
+  topBarRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   bottomBar: {
     flexDirection: 'row',

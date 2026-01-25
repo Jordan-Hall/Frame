@@ -10,3 +10,8 @@ export { SettingsItem } from './SettingsItem';
 export { EmptyState } from './EmptyState';
 export { TVFocusable, TVGrid } from './TVFocusable';
 export { CastButton, CastBanner } from './CastButton';
+export { ClockOverlay } from './ClockOverlay';
+export { WeatherOverlay } from './WeatherOverlay';
+export { CaptionOverlay } from './CaptionOverlay';
+export { PhotoInfoOverlay } from './PhotoInfoOverlay';
+export { MediaViewer } from './MediaViewer';

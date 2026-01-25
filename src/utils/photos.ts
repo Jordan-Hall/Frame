@@ -1,13 +1,64 @@
 import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
+import * as VideoThumbnails from 'expo-video-thumbnails';
 import { v4 as uuidv4 } from 'uuid';
-import { Photo } from '../types';
+import { MediaItem, Photo, MediaType } from '../types';
 
 export async function requestMediaPermissions(): Promise<boolean> {
   const { status } = await MediaLibrary.requestPermissionsAsync();
   return status === 'granted';
 }
 
+export async function pickMedia(): Promise<MediaItem[]> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images', 'videos'],
+    allowsMultipleSelection: true,
+    quality: 1,
+    exif: false,
+  });
+
+  if (result.canceled) {
+    return [];
+  }
+
+  const mediaItems: MediaItem[] = await Promise.all(
+    result.assets.map(async (asset) => {
+      const isVideo = asset.type === 'video';
+      let thumbnailUri: string | undefined;
+
+      // Generate thumbnail for videos
+      if (isVideo) {
+        try {
+          const thumbnail = await VideoThumbnails.getThumbnailAsync(asset.uri, {
+            time: 1000, // 1 second into the video
+          });
+          thumbnailUri = thumbnail.uri;
+        } catch (e) {
+          console.error('Failed to generate video thumbnail:', e);
+        }
+      }
+
+      return {
+        id: uuidv4(),
+        uri: asset.uri,
+        filename: asset.fileName || `media_${Date.now()}`,
+        type: (isVideo ? 'video' : 'photo') as MediaType,
+        width: asset.width,
+        height: asset.height,
+        duration: asset.duration ? asset.duration * 1000 : undefined, // Convert to ms
+        thumbnailUri,
+        createdAt: Date.now(),
+        isHidden: false,
+        isFavorite: false,
+        reactions: [],
+      };
+    })
+  );
+
+  return mediaItems;
+}
+
+// Legacy function for backwards compatibility
 export async function pickImages(): Promise<Photo[]> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
@@ -24,12 +75,66 @@ export async function pickImages(): Promise<Photo[]> {
     id: uuidv4(),
     uri: asset.uri,
     filename: asset.fileName || `photo_${Date.now()}`,
+    type: 'photo' as const,
     width: asset.width,
     height: asset.height,
     createdAt: Date.now(),
+    isHidden: false,
+    isFavorite: false,
+    reactions: [],
   }));
 }
 
+export async function getMediaFromLibrary(limit: number = 50): Promise<MediaItem[]> {
+  const hasPermission = await requestMediaPermissions();
+  if (!hasPermission) {
+    throw new Error('Media library permission not granted');
+  }
+
+  const { assets } = await MediaLibrary.getAssetsAsync({
+    mediaType: [MediaLibrary.MediaType.photo, MediaLibrary.MediaType.video],
+    first: limit,
+    sortBy: [MediaLibrary.SortBy.creationTime],
+  });
+
+  const mediaItems: MediaItem[] = await Promise.all(
+    assets.map(async (asset) => {
+      const isVideo = asset.mediaType === MediaLibrary.MediaType.video;
+      let thumbnailUri: string | undefined;
+
+      // Generate thumbnail for videos
+      if (isVideo) {
+        try {
+          const thumbnail = await VideoThumbnails.getThumbnailAsync(asset.uri, {
+            time: 1000,
+          });
+          thumbnailUri = thumbnail.uri;
+        } catch (e) {
+          console.error('Failed to generate video thumbnail:', e);
+        }
+      }
+
+      return {
+        id: asset.id,
+        uri: asset.uri,
+        filename: asset.filename,
+        type: (isVideo ? 'video' : 'photo') as MediaType,
+        width: asset.width,
+        height: asset.height,
+        duration: asset.duration ? asset.duration * 1000 : undefined,
+        thumbnailUri,
+        createdAt: asset.creationTime,
+        isHidden: false,
+        isFavorite: false,
+        reactions: [],
+      };
+    })
+  );
+
+  return mediaItems;
+}
+
+// Legacy function for backwards compatibility
 export async function getPhotosFromLibrary(limit: number = 50): Promise<Photo[]> {
   const hasPermission = await requestMediaPermissions();
   if (!hasPermission) {
@@ -46,17 +151,40 @@ export async function getPhotosFromLibrary(limit: number = 50): Promise<Photo[]>
     id: asset.id,
     uri: asset.uri,
     filename: asset.filename,
+    type: 'photo' as const,
     width: asset.width,
     height: asset.height,
     createdAt: asset.creationTime,
+    isHidden: false,
+    isFavorite: false,
+    reactions: [],
   }));
 }
 
-export function shufflePhotos<T>(array: T[]): T[] {
+export function shuffleMedia<T>(array: T[]): T[] {
   const shuffled = [...array];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   return shuffled;
+}
+
+// Alias for backwards compatibility
+export const shufflePhotos = shuffleMedia;
+
+// Get media display duration (for videos, use actual duration)
+export function getMediaDisplayDuration(media: MediaItem, defaultDuration: number): number {
+  if (media.type === 'video' && media.duration) {
+    return media.duration;
+  }
+  return defaultDuration;
+}
+
+// Format duration for display
+export function formatDuration(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }

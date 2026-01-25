@@ -10,10 +10,10 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
-import { RootStackParamList, Photo } from '../types';
+import { RootStackParamList, MediaItem } from '../types';
 import { COLORS, SPACING, FONT_SIZES } from '../constants';
 import { Header, PhotoGrid, Button, EmptyState } from '../components';
-import { pickImages } from '../utils/photos';
+import { pickMedia } from '../utils/photos';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteType = RouteProp<RootStackParamList, 'AlbumDetail'>;
@@ -49,12 +49,12 @@ export function AlbumDetailScreen() {
   const handleAddPhotos = async () => {
     setIsLoading(true);
     try {
-      const photos = await pickImages();
-      if (photos.length > 0) {
-        addPhotosToAlbum(albumId, photos);
+      const media = await pickMedia();
+      if (media.length > 0) {
+        addPhotosToAlbum(albumId, media);
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to add photos. Please try again.');
+      Alert.alert('Error', 'Failed to add media. Please try again.');
     } finally {
       setIsLoading(false);
     }

@@ -6,7 +6,7 @@ import {
   CastState,
   CastSession,
 } from 'react-native-google-cast';
-import { Photo } from '../types';
+import { MediaItem } from '../types';
 import { chromecastService, buildPhotoMediaInfo, isChromecastSupported } from '../services/chromecastService';
 
 interface UseChromecastReturn {
@@ -16,8 +16,8 @@ interface UseChromecastReturn {
   castState: CastState | null;
   showCastDialog: () => Promise<void>;
   showExpandedControls: () => Promise<void>;
-  castPhoto: (photo: Photo, albumName?: string) => Promise<void>;
-  castSlideshow: (photos: Photo[], albumName: string, displayDuration: number) => Promise<void>;
+  castPhoto: (photo: MediaItem, albumName?: string) => Promise<void>;
+  castSlideshow: (photos: MediaItem[], albumName: string, displayDuration: number) => Promise<void>;
   stopCasting: () => Promise<void>;
   endSession: () => Promise<void>;
   nextPhoto: () => Promise<void>;
@@ -45,7 +45,7 @@ export function useChromecast(): UseChromecastReturn {
     await chromecastService.showExpandedControls();
   }, []);
 
-  const castPhoto = useCallback(async (photo: Photo, albumName?: string) => {
+  const castPhoto = useCallback(async (photo: MediaItem, albumName?: string) => {
     if (!client) {
       console.warn('No remote media client available');
       return;
@@ -62,7 +62,7 @@ export function useChromecast(): UseChromecastReturn {
   }, [client]);
 
   const castSlideshow = useCallback(
-    async (photos: Photo[], albumName: string, displayDuration: number) => {
+    async (photos: MediaItem[], albumName: string, displayDuration: number) => {
       if (!client || photos.length === 0) {
         console.warn('No remote media client or empty photos');
         return;

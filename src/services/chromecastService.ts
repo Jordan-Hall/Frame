@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { CastContext } from 'react-native-google-cast';
-import { Photo } from '../types';
+import { MediaItem } from '../types';
 
 // Cast receiver app ID - using default media receiver for development
 const DEFAULT_RECEIVER_APP_ID = 'CC1AD845';
@@ -75,15 +75,16 @@ class ChromecastService {
 
 export const chromecastService = ChromecastService.getInstance();
 
-// Helper function to build media info for casting photos
-export function buildPhotoMediaInfo(photo: Photo, albumName?: string) {
+// Helper function to build media info for casting photos/videos
+export function buildPhotoMediaInfo(media: MediaItem, albumName?: string) {
+  const isVideo = media.type === 'video';
   return {
-    contentUrl: photo.uri,
-    contentType: 'image/jpeg',
+    contentUrl: media.uri,
+    contentType: isVideo ? 'video/mp4' : 'image/jpeg',
     metadata: {
-      type: 'photo' as const,
-      title: photo.filename,
-      images: [{ url: photo.uri }],
+      type: isVideo ? ('movie' as const) : ('photo' as const),
+      title: media.filename,
+      images: media.thumbnailUri ? [{ url: media.thumbnailUri }] : [{ url: media.uri }],
     },
   };
 }
