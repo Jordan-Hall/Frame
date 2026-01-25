@@ -8,8 +8,10 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAppStore } from '../store/useAppStore';
 import { RootStackParamList, TransitionType } from '../types';
+import { clearAllAppData } from '../services';
 import {
   COLORS,
   SPACING,
@@ -71,9 +73,19 @@ export function SettingsScreen() {
         {
           text: 'Clear Data',
           style: 'destructive',
-          onPress: () => {
-            // TODO: Implement clear data
-            Alert.alert('Success', 'All data has been cleared');
+          onPress: async () => {
+            try {
+              // Clear all file system data securely
+              await clearAllAppData();
+
+              // Clear AsyncStorage
+              await AsyncStorage.clear();
+
+              Alert.alert('Success', 'All data has been cleared. Please restart the app.');
+            } catch (error) {
+              console.error('Failed to clear data:', error);
+              Alert.alert('Error', 'Failed to clear all data. Please try again.');
+            }
           },
         },
       ]

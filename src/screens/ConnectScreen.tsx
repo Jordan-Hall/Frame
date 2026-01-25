@@ -16,12 +16,13 @@ import { RootStackParamList } from '../types';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS, SERVER_PORT } from '../constants';
 import { Card, Button, ConnectionQRCode, SettingsItem } from '../components';
 import { getDeviceInfo, checkNetworkConnectivity, getConnectionUrl } from '../utils/network';
+import { initializeP2PService, registerPeer, removePeer } from '../services';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function ConnectScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const { deviceInfo, setDeviceInfo, connectedDevices, pendingConnections, appMode, setAppMode } =
+  const { deviceInfo, setDeviceInfo, connectedDevices, pendingConnections, appMode, setAppMode, removeConnectedDevice } =
     useAppStore();
 
   const [isLoading, setIsLoading] = useState(false);
@@ -58,7 +59,7 @@ export function ConnectScreen() {
     loadDeviceInfo();
   }, []);
 
-  const handleConnectManually = () => {
+  const handleConnectManually = async () => {
     if (!manualAddress.trim()) {
       Alert.alert('Error', 'Please enter a valid address');
       return;
@@ -66,16 +67,43 @@ export function ConnectScreen() {
 
     // Parse the address (could be IP:port or just IP)
     let address = manualAddress.trim();
-    if (!address.includes(':')) {
-      address = `${address}:${SERVER_PORT}`;
+    let port = SERVER_PORT;
+    if (address.includes(':')) {
+      const parts = address.split(':');
+      address = parts[0];
+      port = parseInt(parts[1], 10) || SERVER_PORT;
     }
 
-    // TODO: Implement actual connection logic
-    Alert.alert(
-      'Connect to Frame',
-      `Connecting to ${address}...`,
-      [{ text: 'OK' }]
-    );
+    setIsLoading(true);
+    try {
+      // Initialize P2P service if not already
+      const connectionInfo = await initializeP2PService(deviceInfo?.name || 'Frame Device');
+
+      if (!connectionInfo) {
+        Alert.alert('Error', 'Failed to initialize connection service');
+        return;
+      }
+
+      // Register the peer (in a real implementation, this would involve handshaking)
+      await registerPeer({
+        localIp: address,
+        port,
+        deviceId: `manual-${Date.now()}`,
+        deviceName: `Frame at ${address}`,
+        publicKey: '', // Would be exchanged during handshake
+      });
+
+      Alert.alert(
+        'Connection Initiated',
+        `Attempting to connect to ${address}:${port}. The device owner will need to approve your connection request.`,
+        [{ text: 'OK' }]
+      );
+      setManualAddress('');
+    } catch (error) {
+      Alert.alert('Error', 'Failed to connect. Please check the address and try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const connectionUrl = deviceInfo?.ipAddress
@@ -196,8 +224,9 @@ export function ConnectScreen() {
                   {
                     text: 'Disconnect',
                     style: 'destructive',
-                    onPress: () => {
-                      // TODO: Implement disconnect
+                    onPress: async () => {
+                      await removePeer(device.id);
+                      removeConnectedDevice(device.id);
                     },
                   },
                 ]);
