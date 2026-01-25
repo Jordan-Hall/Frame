@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ViewStyle,
   Platform,
-  findNodeHandle,
 } from 'react-native';
 import { COLORS, BORDER_RADIUS } from '../constants';
 
@@ -39,7 +38,7 @@ export function TVFocusable({
   disabled = false,
 }: TVFocusableProps) {
   const [isFocused, setIsFocused] = useState(false);
-  const ref = useRef<TouchableOpacity>(null);
+  const ref = useRef<View>(null);
 
   const handleFocus = useCallback(() => {
     setIsFocused(true);
