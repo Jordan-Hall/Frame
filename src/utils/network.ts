@@ -53,3 +53,12 @@ export function formatIpAddress(ip: string | null, port: number): string {
   if (!ip) return 'Not available';
   return `${ip}:${port}`;
 }
+
+export async function getLocalIpAddress(): Promise<string | null> {
+  try {
+    return await Network.getIpAddressAsync();
+  } catch (error) {
+    console.error('Failed to get local IP address:', error);
+    return null;
+  }
+}

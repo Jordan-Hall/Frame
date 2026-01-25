@@ -86,3 +86,27 @@ export {
   type PhotoMetadata,
   type PrivacyOptions,
 } from './privacyService';
+
+// P2P Connectivity
+export {
+  initializeP2PService,
+  generateConnectionQRData,
+  parseConnectionQRData,
+  encryptForPeer,
+  decryptFromPeer,
+  createPhotoTransferPayload,
+  receivePhotoTransfer,
+  registerPeer,
+  removePeer,
+  getConnectedPeers,
+  getPeer,
+  updatePeerLastSeen,
+  isPeerOnline,
+  createConnectionRequest,
+  parseConnectionRequest,
+  createConnectionAcceptance,
+  cleanupP2PService,
+  type PeerDevice,
+  type P2PConnectionInfo,
+  type EncryptedPayload,
+} from './p2pService';
