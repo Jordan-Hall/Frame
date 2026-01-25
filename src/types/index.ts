@@ -1,19 +1,65 @@
-export interface Photo {
+// Media types
+export type MediaType = 'photo' | 'video';
+
+export interface MediaItem {
   id: string;
   uri: string;
   filename: string;
+  type: MediaType;
   width?: number;
   height?: number;
+  duration?: number; // Video duration in ms
+  thumbnailUri?: string; // Video thumbnail
+  createdAt: number;
+  // Frameo features
+  caption?: string;
+  senderId?: string;
+  senderName?: string;
+  receivedAt?: number;
+  isHidden: boolean;
+  isFavorite: boolean;
+  reactions: Reaction[];
+  importSource?: ImportSource;
+}
+
+// Legacy Photo type for compatibility
+export interface Photo extends MediaItem {
+  type: 'photo';
+}
+
+export interface Video extends MediaItem {
+  type: 'video';
+  duration: number;
+  thumbnailUri: string;
+}
+
+export interface Reaction {
+  id: string;
+  emoji: string;
+  userId: string;
+  userName: string;
   createdAt: number;
 }
+
+export type ImportSource = 'local' | 'google_photos' | 'dropbox' | 'received';
 
 export interface Album {
   id: string;
   name: string;
-  photos: Photo[];
+  photos: MediaItem[];
   coverPhoto?: string;
   createdAt: number;
   updatedAt: number;
+  isDefault?: boolean;
+  // Smart album features
+  isSmartAlbum?: boolean;
+  smartFilter?: SmartAlbumFilter;
+}
+
+export interface SmartAlbumFilter {
+  type: 'favorites' | 'recent' | 'hidden' | 'videos' | 'fromPerson';
+  personId?: string;
+  dateRange?: { start: number; end: number };
 }
 
 export interface ConnectedDevice {
@@ -23,6 +69,9 @@ export interface ConnectedDevice {
   address: string;
   connectedAt: number;
   approved: boolean;
+  avatarColor?: string;
+  lastActiveAt?: number;
+  photoCount?: number;
 }
 
 export interface PendingConnection {
@@ -34,15 +83,87 @@ export interface PendingConnection {
   requestedAt: number;
 }
 
+// Slideshow settings with all Frameo features
 export interface SlideshowSettings {
-  transitionDuration: number; // milliseconds for transition animation
-  displayDuration: number; // milliseconds to show each photo
+  // Basic settings
+  transitionDuration: number;
+  displayDuration: number;
   transitionType: TransitionType;
   shuffle: boolean;
   loop: boolean;
+
+  // Video settings
+  videoAutoplay: boolean;
+  videoMuted: boolean;
+  videoLoop: boolean;
+
+  // Display settings
+  photoFit: PhotoFitMode;
+  kenBurnsEffect: boolean;
+  showCaptions: boolean;
+  captionPosition: CaptionPosition;
+  captionSize: 'small' | 'medium' | 'large';
+
+  // Overlay settings
+  showClock: boolean;
+  clockPosition: OverlayPosition;
+  clockFormat: '12h' | '24h';
+  showWeather: boolean;
+  weatherPosition: OverlayPosition;
+  weatherUnit: 'celsius' | 'fahrenheit';
+
+  // Advanced
+  brightness: number; // 0-100
+  autoHideOverlays: boolean;
+  overlayTimeout: number;
 }
 
-export type TransitionType = 'fade' | 'slide' | 'zoom' | 'none';
+export type TransitionType = 'fade' | 'slide' | 'zoom' | 'none' | 'dissolve' | 'flip';
+export type PhotoFitMode = 'contain' | 'cover' | 'fill' | 'smart';
+export type CaptionPosition = 'top' | 'bottom' | 'hidden';
+export type OverlayPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
+// Frame settings
+export interface FrameSettings {
+  name: string;
+  inviteCode: string;
+  timezone: string;
+  language: string;
+
+  // Display
+  orientation: 'auto' | 'portrait' | 'landscape';
+  screenTimeout: number; // minutes, 0 = never
+
+  // Schedule
+  scheduleEnabled: boolean;
+  wakeTime: string; // HH:mm format
+  sleepTime: string; // HH:mm format
+  scheduleDays: number[]; // 0-6 for Sun-Sat
+
+  // Notifications
+  notifyOnNewPhotos: boolean;
+  notifyOnReactions: boolean;
+  notifySound: boolean;
+
+  // Privacy
+  requireApproval: boolean;
+  hidePhotoInfo: boolean;
+
+  // Storage
+  autoDeleteAfterDays: number; // 0 = never
+  maxStorageMB: number;
+}
+
+export interface WeatherData {
+  location: string;
+  temperature: number;
+  condition: WeatherCondition;
+  humidity: number;
+  icon: string;
+  updatedAt: number;
+}
+
+export type WeatherCondition = 'sunny' | 'cloudy' | 'rainy' | 'snowy' | 'stormy' | 'foggy' | 'windy' | 'partly-cloudy';
 
 export interface DeviceInfo {
   id: string;
@@ -50,6 +171,7 @@ export interface DeviceInfo {
   isTV: boolean;
   ipAddress: string | null;
   port: number;
+  inviteCode?: string;
 }
 
 export type AppMode = 'frame' | 'controller';
@@ -58,18 +180,49 @@ export interface FrameState {
   currentAlbumId: string | null;
   isPlaying: boolean;
   currentPhotoIndex: number;
+  isSleeping: boolean;
+  lastInteractionAt: number;
 }
 
+// Gesture types
+export type GestureAction =
+  | 'next'
+  | 'previous'
+  | 'play_pause'
+  | 'toggle_info'
+  | 'toggle_favorite'
+  | 'hide_photo'
+  | 'exit'
+  | 'show_menu';
+
+export interface GestureSettings {
+  swipeLeftAction: GestureAction;
+  swipeRightAction: GestureAction;
+  swipeUpAction: GestureAction;
+  swipeDownAction: GestureAction;
+  doubleTapAction: GestureAction;
+  longPressAction: GestureAction;
+}
+
+// Navigation
 export type RootStackParamList = {
   Main: undefined;
   Slideshow: { albumId: string };
   AlbumDetail: { albumId: string };
   CreateAlbum: undefined;
   EditAlbum: { albumId: string };
+  MediaDetail: { mediaId: string; albumId: string };
   Settings: undefined;
+  FrameSettings: undefined;
+  DisplaySettings: undefined;
+  ScheduleSettings: undefined;
+  GestureSettings: undefined;
   ConnectionRequests: undefined;
   ConnectToFrame: undefined;
   DeviceSetup: undefined;
+  CloudImport: undefined;
+  InviteCode: undefined;
+  About: undefined;
 };
 
 export type MainTabParamList = {
@@ -78,3 +231,26 @@ export type MainTabParamList = {
   Connect: undefined;
   Settings: undefined;
 };
+
+// Cloud integration
+export interface CloudAccount {
+  id: string;
+  provider: 'google_photos' | 'dropbox';
+  email: string;
+  accessToken: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  connectedAt: number;
+}
+
+// Notification types
+export interface FrameNotification {
+  id: string;
+  type: 'new_photo' | 'new_connection' | 'reaction' | 'system';
+  title: string;
+  message: string;
+  mediaId?: string;
+  senderId?: string;
+  createdAt: number;
+  read: boolean;
+}
