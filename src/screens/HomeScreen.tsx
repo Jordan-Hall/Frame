@@ -54,6 +54,9 @@ export function HomeScreen() {
       case 'connections':
         navigation.navigate('ConnectionRequests');
         break;
+      case 'private-album':
+        navigation.navigate('PrivateAlbum');
+        break;
     }
   };
 
@@ -145,6 +148,16 @@ export function HomeScreen() {
               <Ionicons name="link" size={24} color={COLORS.text} />
             </View>
             <Text style={styles.quickActionLabel}>Connections</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickAction}
+            onPress={() => handleQuickAction('private-album')}
+          >
+            <View style={[styles.quickActionIcon, { backgroundColor: COLORS.error }]}>
+              <Ionicons name="lock-closed" size={24} color={COLORS.text} />
+            </View>
+            <Text style={styles.quickActionLabel}>Private</Text>
           </TouchableOpacity>
 
           <TouchableOpacity

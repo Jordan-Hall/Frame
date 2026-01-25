@@ -186,7 +186,7 @@ export function AlbumDetailScreen() {
           selectedIds={selectedPhotos}
           onSelectionChange={setSelectedPhotos}
           onPhotoPress={(photo, index) => {
-            // Could navigate to a photo viewer
+            navigation.navigate('MediaDetail', { mediaId: photo.id, albumId });
           }}
         />
       )}
