@@ -156,12 +156,19 @@ export function SettingsScreen() {
               type="navigation"
               onPress={() => navigation.navigate('GestureSettings')}
             />
+          </Card>
+        </View>
+
+        {/* Frame Profile */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Frame Profile</Text>
+          <Card padding="none">
             <SettingsItem
-              label="Invite Code"
-              description="Share to let others send photos"
-              icon="key-outline"
+              label="Frame Profile"
+              description="Name, theme, notifications"
+              icon="image-outline"
               type="navigation"
-              onPress={() => navigation.navigate('InviteCode')}
+              onPress={() => navigation.navigate('FrameProfile')}
             />
           </Card>
         </View>
@@ -171,17 +178,24 @@ export function SettingsScreen() {
           <Text style={styles.sectionTitle}>Connections</Text>
           <Card padding="none">
             <SettingsItem
-              label="Connected Devices"
-              value={`${connectedDevices.length}`}
-              icon="link-outline"
+              label="Friends"
+              value={`${connectedDevices.length} connected`}
+              icon="people-outline"
               type="navigation"
-              onPress={() => navigation.navigate('ConnectionRequests')}
+              onPress={() => navigation.navigate('Friends')}
             />
             <SettingsItem
               label="Connection Requests"
               icon="notifications-outline"
               type="navigation"
               onPress={() => navigation.navigate('ConnectionRequests')}
+            />
+            <SettingsItem
+              label="Invite Code"
+              description="Share to let others send photos"
+              icon="key-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('InviteCode')}
             />
           </Card>
         </View>
@@ -224,17 +238,11 @@ export function SettingsScreen() {
           <Text style={styles.sectionTitle}>About</Text>
           <Card padding="none">
             <SettingsItem
-              label="Version"
-              value="1.0.0"
+              label="About Frame"
+              description="Version, privacy, support"
               icon="information-circle-outline"
-              type="value"
-            />
-            <SettingsItem
-              label="Frame"
-              value="Photo Frame App"
-              icon="aperture-outline"
-              type="value"
-              description="Turn any device into a digital photo frame"
+              type="navigation"
+              onPress={() => navigation.navigate('About')}
             />
           </Card>
         </View>
