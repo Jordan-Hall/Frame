@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
 import { RootStackParamList, Album } from '../types';
@@ -19,6 +20,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function AlbumsScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const insets = useSafeAreaInsets();
   const { albums, deleteAlbum, setCurrentAlbum, frameState, getPrivatePhotos } = useAppStore();
   const privatePhotosCount = getPrivatePhotos().length;
 
@@ -83,10 +85,15 @@ export function AlbumsScreen() {
 
   if (visibleAlbums.length === 0) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        {/* Screen Title */}
+        <View style={styles.titleContainer}>
+          <Text style={styles.screenTitle}>Albums</Text>
+        </View>
+
         {/* Private Album Shortcut */}
         <TouchableOpacity
-          style={styles.privateAlbumCard}
+          style={[styles.privateAlbumCard, { marginHorizontal: SPACING.md }]}
           onPress={() => navigation.navigate('PrivateAlbum')}
         >
           <View style={styles.privateAlbumIcon}>
@@ -113,7 +120,12 @@ export function AlbumsScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* Screen Title */}
+      <View style={styles.titleContainer}>
+        <Text style={styles.screenTitle}>Albums</Text>
+      </View>
+
       {/* Header Actions */}
       <View style={styles.headerActions}>
         <TouchableOpacity
@@ -215,6 +227,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+  titleContainer: {
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.xs,
+  },
+  screenTitle: {
+    fontSize: FONT_SIZES.xxxl,
+    fontWeight: '700',
+    color: COLORS.text,
   },
   headerActions: {
     flexDirection: 'row',

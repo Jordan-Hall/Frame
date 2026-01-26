@@ -39,3 +39,5 @@ export { TermsOfServiceScreen } from './TermsOfServiceScreen';
 export { FAQScreen } from './FAQScreen';
 export { UserGuideScreen } from './UserGuideScreen';
 export { AccessibilitySettingsScreen } from './AccessibilitySettingsScreen';
+export { ConnectionApprovalSettingsScreen } from './ConnectionApprovalSettingsScreen';
+export { BluetoothPairingScreen } from './BluetoothPairingScreen';

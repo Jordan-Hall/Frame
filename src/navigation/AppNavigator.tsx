@@ -52,6 +52,8 @@ import {
   FAQScreen,
   UserGuideScreen,
   AccessibilitySettingsScreen,
+  ConnectionApprovalSettingsScreen,
+  BluetoothPairingScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -127,15 +129,19 @@ function MainTabs() {
 }
 
 function NavigationContent() {
-  const { hasCompletedOnboarding } = useAppStore();
+  const { hasCompletedOnboarding, frameState, albums } = useAppStore();
 
   // Handle deep links (frame:// URLs and universal links)
   // Must be called inside NavigationContainer
   useDeepLinking();
 
+  // Determine default album for slideshow
+  const defaultAlbumId = frameState.currentAlbumId || albums.filter(a => !a.isTrashed)[0]?.id;
+  const shouldStartSlideshow = hasCompletedOnboarding && defaultAlbumId;
+
   return (
     <Stack.Navigator
-      initialRouteName={hasCompletedOnboarding ? 'Main' : 'Onboarding'}
+      initialRouteName={!hasCompletedOnboarding ? 'Onboarding' : shouldStartSlideshow ? 'Slideshow' : 'Main'}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: COLORS.background },
@@ -154,6 +160,7 @@ function NavigationContent() {
         <Stack.Screen
           name="Slideshow"
           component={SlideshowScreen}
+          initialParams={{ albumId: defaultAlbumId || '' }}
           options={{
             animation: 'fade',
             gestureEnabled: false,
@@ -207,6 +214,8 @@ function NavigationContent() {
         <Stack.Screen name="FAQ" component={FAQScreen} />
         <Stack.Screen name="UserGuide" component={UserGuideScreen} />
         <Stack.Screen name="AccessibilitySettings" component={AccessibilitySettingsScreen} />
+        <Stack.Screen name="ConnectionApprovalSettings" component={ConnectionApprovalSettingsScreen} />
+        <Stack.Screen name="BluetoothPairing" component={BluetoothPairingScreen} />
       </Stack.Navigator>
   );
 }

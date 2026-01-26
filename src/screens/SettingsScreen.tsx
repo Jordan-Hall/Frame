@@ -240,6 +240,13 @@ export function SettingsScreen() {
               type="navigation"
               onPress={() => navigation.navigate('ConnectionHistory')}
             />
+            <SettingsItem
+              label="Connection Approval"
+              description="Trusted devices, blocked devices, security"
+              icon="shield-checkmark-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('ConnectionApprovalSettings')}
+            />
           </Card>
         </View>
 

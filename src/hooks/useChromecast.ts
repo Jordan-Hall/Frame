@@ -1,23 +1,48 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { MediaItem } from '../types';
 
 // Conditionally import google-cast only on native platforms
-let useCastState: any, useCastSession: any, useRemoteMediaClient: any, CastState: any, CastSession: any;
+let CastState: any;
 let chromecastService: any, buildPhotoMediaInfo: any, isChromecastSupported: any;
+let googleCastAvailable = false;
+
+// Check if Google Cast native module is actually available (not just importable)
+function checkGoogleCastAvailable(): boolean {
+  if (Platform.OS === 'web') return false;
+  try {
+    const googleCast = require('react-native-google-cast');
+    // Try to access CastContext to see if the native module is actually initialized
+    const CastContext = googleCast.CastContext;
+    // If CastContext exists and can get state without throwing, it's available
+    if (CastContext && typeof CastContext.getCastState === 'function') {
+      // This will throw if native module isn't properly linked
+      CastContext.getCastState();
+      return true;
+    }
+    return false;
+  } catch (e) {
+    // Native module not available (e.g., running in Expo Go)
+    return false;
+  }
+}
 
 if (Platform.OS !== 'web') {
-  const googleCast = require('react-native-google-cast');
-  useCastState = googleCast.useCastState;
-  useCastSession = googleCast.useCastSession;
-  useRemoteMediaClient = googleCast.useRemoteMediaClient;
-  CastState = googleCast.CastState;
-  CastSession = googleCast.CastSession;
+  try {
+    const googleCast = require('react-native-google-cast');
+    CastState = googleCast.CastState;
 
-  const chromecastModule = require('../services/chromecastService');
-  chromecastService = chromecastModule.chromecastService;
-  buildPhotoMediaInfo = chromecastModule.buildPhotoMediaInfo;
-  isChromecastSupported = chromecastModule.isChromecastSupported;
+    const chromecastModule = require('../services/chromecastService');
+    chromecastService = chromecastModule.chromecastService;
+    buildPhotoMediaInfo = chromecastModule.buildPhotoMediaInfo;
+    isChromecastSupported = chromecastModule.isChromecastSupported;
+    
+    // Only mark as available if native module is actually working
+    googleCastAvailable = checkGoogleCastAvailable();
+  } catch (e) {
+    console.warn('Google Cast not available:', e);
+    googleCastAvailable = false;
+  }
 }
 
 interface UseChromecastReturn {
@@ -35,38 +60,86 @@ interface UseChromecastReturn {
   previousPhoto: () => Promise<void>;
 }
 
-export function useChromecast(): UseChromecastReturn {
-  // On web, return stub values since Chromecast is not supported
-  if (Platform.OS === 'web') {
-    return {
-      isAvailable: false,
-      isConnected: false,
-      deviceName: null,
-      castState: null,
-      showCastDialog: async () => {},
-      showExpandedControls: async () => {},
-      castPhoto: async () => {},
-      castSlideshow: async () => {},
-      stopCasting: async () => {},
-      endSession: async () => {},
-      nextPhoto: async () => {},
-      previousPhoto: async () => {},
-    };
-  }
+// Stub return value for when Chromecast is not available
+const stubReturn: UseChromecastReturn = {
+  isAvailable: false,
+  isConnected: false,
+  deviceName: null,
+  castState: null,
+  showCastDialog: async () => {},
+  showExpandedControls: async () => {},
+  castPhoto: async () => {},
+  castSlideshow: async () => {},
+  stopCasting: async () => {},
+  endSession: async () => {},
+  nextPhoto: async () => {},
+  previousPhoto: async () => {},
+};
 
-  // Use the library's built-in hooks with null safety
-  const castState = useCastState?.() ?? null;
-  const castSession = useCastSession?.() ?? null;
-  const client = useRemoteMediaClient?.() ?? null;
+// Native implementation component that safely uses the hooks
+function useNativeChromecast(): UseChromecastReturn {
+  const [castState, setCastState] = useState<any>(null);
+  const [castSession, setCastSession] = useState<any>(null);
+  const [client, setClient] = useState<any>(null);
+  const [initialized, setInitialized] = useState(false);
+
+  useEffect(() => {
+    if (!googleCastAvailable) return;
+
+    let mounted = true;
+    let stateSubscription: any;
+    let sessionSubscription: any;
+
+    const init = async () => {
+      try {
+        const googleCast = require('react-native-google-cast');
+        const CastContext = googleCast.CastContext;
+
+        if (!CastContext) return;
+
+        // Initialize service
+        if (chromecastService?.initialize) {
+          await chromecastService.initialize();
+        }
+
+        // Get initial state
+        try {
+          const state = await CastContext.getCastState();
+          if (mounted) setCastState(state);
+        } catch (e) {
+          console.warn('Failed to get initial cast state:', e);
+        }
+
+        // Subscribe to state changes
+        stateSubscription = CastContext.onCastStateChanged((state: any) => {
+          if (mounted) setCastState(state);
+        });
+
+        // Subscribe to session changes
+        sessionSubscription = googleCast.SessionManager?.onSessionStarted?.((session: any) => {
+          if (mounted) {
+            setCastSession(session);
+            setClient(session?.client ?? null);
+          }
+        });
+
+        if (mounted) setInitialized(true);
+      } catch (error) {
+        console.warn('Failed to initialize Chromecast:', error);
+      }
+    };
+
+    init();
+
+    return () => {
+      mounted = false;
+      stateSubscription?.remove?.();
+      sessionSubscription?.remove?.();
+    };
+  }, []);
 
   const isConnected = castState === CastState?.CONNECTED;
   const isAvailable = isChromecastSupported?.() && castState !== CastState?.NO_DEVICES_AVAILABLE;
-
-  useEffect(() => {
-    if (chromecastService?.initialize) {
-      chromecastService.initialize();
-    }
-  }, []);
 
   const showCastDialog = useCallback(async () => {
     if (chromecastService?.showCastDialog) {
@@ -127,7 +200,6 @@ export function useChromecast(): UseChromecastReturn {
 
   const endSession = useCallback(async () => {
     try {
-      // Use the cast session's end method if available
       if (castSession) {
         await (castSession as any)?.end?.();
       }
@@ -154,7 +226,6 @@ export function useChromecast(): UseChromecastReturn {
     }
   }, [client]);
 
-  // Get device name from session if available
   const deviceName = castSession
     ? (castSession as unknown as { device?: { friendlyName?: string } }).device?.friendlyName ?? 'Cast Device'
     : null;
@@ -173,4 +244,16 @@ export function useChromecast(): UseChromecastReturn {
     nextPhoto,
     previousPhoto,
   };
+}
+
+export function useChromecast(): UseChromecastReturn {
+  // Always call hooks unconditionally to respect React's rules of hooks
+  const nativeResult = useNativeChromecast();
+
+  // Return stub if not on a supported platform or if native module isn't available
+  if (Platform.OS === 'web' || !googleCastAvailable) {
+    return stubReturn;
+  }
+
+  return nativeResult;
 }

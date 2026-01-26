@@ -1,10 +1,15 @@
-import { Image } from 'react-native';
-import * as FileSystem from 'expo-file-system';
+import { Image, Platform } from 'react-native';
+import { File, Directory, Paths } from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 
 // Cache directories
-const CACHE_DIR = `${FileSystem.cacheDirectory}images/`;
-const THUMBNAIL_CACHE_DIR = `${FileSystem.cacheDirectory}thumbnails/`;
+const CACHE_DIR_NAME = 'images';
+const THUMBNAIL_CACHE_DIR_NAME = 'thumbnails';
+let cacheDir: Directory | null = null;
+let thumbnailCacheDir: Directory | null = null;
+let cacheDirPath: string | null = null;
+let thumbnailCacheDirPath: string | null = null;
 
 // Cache settings
 const MAX_CACHE_SIZE_MB = 100;
@@ -34,14 +39,41 @@ let cacheStats: CacheStats = {
   misses: 0,
 };
 
+function canUseDiskCache(): boolean {
+  return Platform.OS !== 'web' && !!Paths?.cache?.uri;
+}
+
+async function ensureCacheDirs(): Promise<boolean> {
+  if (!canUseDiskCache()) {
+    return false;
+  }
+
+  if (!cacheDir || !thumbnailCacheDir || !cacheDirPath || !thumbnailCacheDirPath) {
+    cacheDir = new Directory(Paths.cache, CACHE_DIR_NAME);
+    thumbnailCacheDir = new Directory(Paths.cache, THUMBNAIL_CACHE_DIR_NAME);
+    cacheDirPath = `${Paths.cache.uri}/${CACHE_DIR_NAME}/`;
+    thumbnailCacheDirPath = `${Paths.cache.uri}/${THUMBNAIL_CACHE_DIR_NAME}/`;
+  }
+
+  if (!cacheDir.exists) {
+    await cacheDir.create();
+  }
+  if (!thumbnailCacheDir.exists) {
+    await thumbnailCacheDir.create();
+  }
+
+  return true;
+}
+
 /**
  * Initialize image cache directories
  */
 export async function initializeImageCache() {
   try {
-    // Create cache directories
-    await FileSystem.makeDirectoryAsync(CACHE_DIR, { intermediates: true });
-    await FileSystem.makeDirectoryAsync(THUMBNAIL_CACHE_DIR, { intermediates: true });
+    const diskCacheReady = await ensureCacheDirs();
+    if (!diskCacheReady) {
+      return;
+    }
 
     // Clean up old cache on init
     await cleanupOldCache();
@@ -62,13 +94,19 @@ export async function getCachedImage(uri: string): Promise<string> {
 
   // Generate cache key
   const cacheKey = generateCacheKey(uri);
-  const cachedPath = `${CACHE_DIR}${cacheKey}`;
+  const diskCacheReady = await ensureCacheDirs();
+  if (!diskCacheReady || !cacheDir || !cacheDirPath) {
+    cacheStats.misses++;
+    memoryCache.set(uri, uri);
+    return uri;
+  }
+
+  const cachedFile = new File(cacheDir, cacheKey);
+  const cachedPath = `${cacheDirPath}${cacheKey}`;
 
   try {
     // Check if file exists in disk cache
-    const fileInfo = await FileSystem.getInfoAsync(cachedPath);
-
-    if (fileInfo.exists) {
+    if (cachedFile.exists) {
       // Update memory cache
       memoryCache.set(uri, cachedPath);
       cacheStats.diskHits++;
@@ -99,13 +137,19 @@ export async function getCachedThumbnail(uri: string): Promise<string> {
 
   // Generate cache key
   const cacheKey = generateCacheKey(uri) + '_thumb';
-  const cachedPath = `${THUMBNAIL_CACHE_DIR}${cacheKey}`;
+  const diskCacheReady = await ensureCacheDirs();
+  if (!diskCacheReady || !thumbnailCacheDir || !thumbnailCacheDirPath) {
+    cacheStats.misses++;
+    thumbnailMemoryCache.set(uri, uri);
+    return uri;
+  }
+
+  const cachedFile = new File(thumbnailCacheDir, cacheKey);
+  const cachedPath = `${thumbnailCacheDirPath}${cacheKey}`;
 
   try {
     // Check if thumbnail exists in disk cache
-    const fileInfo = await FileSystem.getInfoAsync(cachedPath);
-
-    if (fileInfo.exists) {
+    if (cachedFile.exists) {
       // Update memory cache
       thumbnailMemoryCache.set(uri, cachedPath);
       cacheStats.diskHits++;
@@ -159,13 +203,20 @@ export async function clearImageCache(): Promise<void> {
     memoryCache.clear();
     thumbnailMemoryCache.clear();
 
-    // Clear disk caches
-    await FileSystem.deleteAsync(CACHE_DIR, { idempotent: true });
-    await FileSystem.deleteAsync(THUMBNAIL_CACHE_DIR, { idempotent: true });
+    const diskCacheReady = await ensureCacheDirs();
+    if (diskCacheReady && cacheDir && thumbnailCacheDir) {
+      // Clear disk caches
+      if (cacheDir.exists) {
+        await cacheDir.delete();
+      }
+      if (thumbnailCacheDir.exists) {
+        await thumbnailCacheDir.delete();
+      }
 
-    // Recreate directories
-    await FileSystem.makeDirectoryAsync(CACHE_DIR, { intermediates: true });
-    await FileSystem.makeDirectoryAsync(THUMBNAIL_CACHE_DIR, { intermediates: true });
+      // Recreate directories
+      await cacheDir.create();
+      await thumbnailCacheDir.create();
+    }
 
     // Reset stats
     cacheStats = {
@@ -186,23 +237,41 @@ export async function clearImageCache(): Promise<void> {
  */
 export async function getCacheStats(): Promise<CacheStats> {
   try {
+    const diskCacheReady = await ensureCacheDirs();
+    if (!diskCacheReady || !cacheDir || !thumbnailCacheDir) {
+      return cacheStats;
+    }
+
     // Calculate actual cache size
-    const cacheFiles = await FileSystem.readDirectoryAsync(CACHE_DIR);
-    const thumbnailFiles = await FileSystem.readDirectoryAsync(THUMBNAIL_CACHE_DIR);
-
     let totalSize = 0;
+    let itemCount = 0;
+    let thumbnailCount = 0;
 
-    for (const file of [...cacheFiles, ...thumbnailFiles]) {
-      const filePath = cacheFiles.includes(file) ? `${CACHE_DIR}${file}` : `${THUMBNAIL_CACHE_DIR}${file}`;
-      const fileInfo = await FileSystem.getInfoAsync(filePath);
-      if (fileInfo.exists && 'size' in fileInfo) {
-        totalSize += fileInfo.size;
+    // Get cache directory files
+    if (cacheDir.exists) {
+      const cacheContents = await cacheDir.list();
+      for (const item of cacheContents) {
+        if (item instanceof File && item.size) {
+          totalSize += item.size;
+          itemCount++;
+        }
+      }
+    }
+
+    // Get thumbnail directory files
+    if (thumbnailCacheDir.exists) {
+      const thumbContents = await thumbnailCacheDir.list();
+      for (const item of thumbContents) {
+        if (item instanceof File && item.size) {
+          totalSize += item.size;
+          thumbnailCount++;
+        }
       }
     }
 
     cacheStats.totalSize = totalSize;
-    cacheStats.itemCount = cacheFiles.length;
-    cacheStats.thumbnailCount = thumbnailFiles.length;
+    cacheStats.itemCount = itemCount;
+    cacheStats.thumbnailCount = thumbnailCount;
 
     return cacheStats;
   } catch (error) {
@@ -216,33 +285,44 @@ export async function getCacheStats(): Promise<CacheStats> {
  */
 async function cleanupOldCache(): Promise<void> {
   try {
+    const diskCacheReady = await ensureCacheDirs();
+    if (!diskCacheReady || !cacheDir || !thumbnailCacheDir) {
+      return;
+    }
+
     const now = Date.now();
     const maxAge = MAX_CACHE_AGE_DAYS * 24 * 60 * 60 * 1000;
 
     // Clean main cache
-    const cacheFiles = await FileSystem.readDirectoryAsync(CACHE_DIR);
-    for (const file of cacheFiles) {
-      const filePath = `${CACHE_DIR}${file}`;
-      const fileInfo = await FileSystem.getInfoAsync(filePath);
-
-      if (fileInfo.exists && fileInfo.modificationTime) {
-        const fileAge = now - fileInfo.modificationTime * 1000;
-        if (fileAge > maxAge) {
-          await FileSystem.deleteAsync(filePath, { idempotent: true });
+    if (cacheDir.exists) {
+      const cacheContents = await cacheDir.list();
+      for (const item of cacheContents) {
+        if (item instanceof File && item.md5Hash) {
+          // Note: The new API doesn't provide modificationTime directly
+          // We use the legacy API for time-based cleanup
+          const fileInfo = await FileSystem.getInfoAsync(item.uri);
+          if (fileInfo.exists && fileInfo.modificationTime) {
+            const fileAge = now - fileInfo.modificationTime * 1000;
+            if (fileAge > maxAge) {
+              await item.delete();
+            }
+          }
         }
       }
     }
 
     // Clean thumbnail cache
-    const thumbnailFiles = await FileSystem.readDirectoryAsync(THUMBNAIL_CACHE_DIR);
-    for (const file of thumbnailFiles) {
-      const filePath = `${THUMBNAIL_CACHE_DIR}${file}`;
-      const fileInfo = await FileSystem.getInfoAsync(filePath);
-
-      if (fileInfo.exists && fileInfo.modificationTime) {
-        const fileAge = now - fileInfo.modificationTime * 1000;
-        if (fileAge > maxAge) {
-          await FileSystem.deleteAsync(filePath, { idempotent: true });
+    if (thumbnailCacheDir.exists) {
+      const thumbContents = await thumbnailCacheDir.list();
+      for (const item of thumbContents) {
+        if (item instanceof File) {
+          const fileInfo = await FileSystem.getInfoAsync(item.uri);
+          if (fileInfo.exists && fileInfo.modificationTime) {
+            const fileAge = now - fileInfo.modificationTime * 1000;
+            if (fileAge > maxAge) {
+              await item.delete();
+            }
+          }
         }
       }
     }
@@ -262,34 +342,43 @@ async function cleanupOldCache(): Promise<void> {
  */
 async function trimCacheToSize(targetSize: number): Promise<void> {
   try {
-    const files: Array<{ path: string; modificationTime: number; size: number }> = [];
+    const files: Array<{ file: File; modificationTime: number; size: number }> = [];
+
+    const diskCacheReady = await ensureCacheDirs();
+    if (!diskCacheReady || !cacheDir || !thumbnailCacheDir) {
+      return;
+    }
 
     // Collect all files with metadata
-    const cacheFiles = await FileSystem.readDirectoryAsync(CACHE_DIR);
-    for (const file of cacheFiles) {
-      const filePath = `${CACHE_DIR}${file}`;
-      const fileInfo = await FileSystem.getInfoAsync(filePath);
-
-      if (fileInfo.exists && 'size' in fileInfo && fileInfo.modificationTime) {
-        files.push({
-          path: filePath,
-          modificationTime: fileInfo.modificationTime,
-          size: fileInfo.size,
-        });
+    if (cacheDir.exists) {
+      const cacheContents = await cacheDir.list();
+      for (const item of cacheContents) {
+        if (item instanceof File) {
+          const fileInfo = await FileSystem.getInfoAsync(item.uri);
+          if (fileInfo.exists && 'size' in fileInfo && fileInfo.modificationTime) {
+            files.push({
+              file: item,
+              modificationTime: fileInfo.modificationTime,
+              size: fileInfo.size,
+            });
+          }
+        }
       }
     }
 
-    const thumbnailFiles = await FileSystem.readDirectoryAsync(THUMBNAIL_CACHE_DIR);
-    for (const file of thumbnailFiles) {
-      const filePath = `${THUMBNAIL_CACHE_DIR}${file}`;
-      const fileInfo = await FileSystem.getInfoAsync(filePath);
-
-      if (fileInfo.exists && 'size' in fileInfo && fileInfo.modificationTime) {
-        files.push({
-          path: filePath,
-          modificationTime: fileInfo.modificationTime,
-          size: fileInfo.size,
-        });
+    if (thumbnailCacheDir.exists) {
+      const thumbContents = await thumbnailCacheDir.list();
+      for (const item of thumbContents) {
+        if (item instanceof File) {
+          const fileInfo = await FileSystem.getInfoAsync(item.uri);
+          if (fileInfo.exists && 'size' in fileInfo && fileInfo.modificationTime) {
+            files.push({
+              file: item,
+              modificationTime: fileInfo.modificationTime,
+              size: fileInfo.size,
+            });
+          }
+        }
       }
     }
 
@@ -299,11 +388,11 @@ async function trimCacheToSize(targetSize: number): Promise<void> {
     // Delete oldest files until we reach target size
     let currentSize = files.reduce((sum, f) => sum + f.size, 0);
 
-    for (const file of files) {
+    for (const fileData of files) {
       if (currentSize <= targetSize) break;
 
-      await FileSystem.deleteAsync(file.path, { idempotent: true });
-      currentSize -= file.size;
+      await fileData.file.delete();
+      currentSize -= fileData.size;
     }
   } catch (error) {
     console.error('Failed to trim cache:', error);

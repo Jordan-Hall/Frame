@@ -4,12 +4,21 @@ import { OverlayPosition } from '../types';
 import { COLORS, FONT_SIZES, SPACING, BORDER_RADIUS } from '../constants';
 
 interface ClockOverlayProps {
-  position: OverlayPosition;
+  position?: OverlayPosition;
   format: '12h' | '24h';
   showDate?: boolean;
+  // Widget mode props
+  textColor?: string;
+  fontSize?: number;
 }
 
-export function ClockOverlay({ position, format, showDate = false }: ClockOverlayProps) {
+export function ClockOverlay({ 
+  position, 
+  format, 
+  showDate = false,
+  textColor,
+  fontSize,
+}: ClockOverlayProps) {
   const [time, setTime] = useState(new Date());
 
   useEffect(() => {
@@ -43,12 +52,25 @@ export function ClockOverlay({ position, format, showDate = false }: ClockOverla
     });
   };
 
-  const positionStyle = getPositionStyle(position);
+  const positionStyle = position ? getPositionStyle(position) : {};
+  const isWidgetMode = !position;
+
+  const timeStyle = [
+    styles.time,
+    textColor && { color: textColor },
+    fontSize && { fontSize },
+  ];
+
+  const dateStyle = [
+    styles.date,
+    textColor && { color: textColor },
+    fontSize && { fontSize: fontSize * 0.65 },
+  ];
 
   return (
-    <View style={[styles.container, positionStyle]}>
-      <Text style={styles.time}>{formatTime(time)}</Text>
-      {showDate && <Text style={styles.date}>{formatDate(time)}</Text>}
+    <View style={[isWidgetMode ? styles.widgetContainer : styles.container, positionStyle]}>
+      <Text style={timeStyle}>{formatTime(time)}</Text>
+      {showDate && <Text style={dateStyle}>{formatDate(time)}</Text>}
     </View>
   );
 }
@@ -74,16 +96,27 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.sm,
     borderRadius: BORDER_RADIUS.md,
   },
+  widgetContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   time: {
     fontSize: FONT_SIZES.clock,
     fontWeight: '300',
     color: COLORS.text,
-    textShadow: '1px 1px 3px rgba(0, 0, 0, 0.5)',
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
+    textAlign: 'center',
   },
   date: {
     fontSize: FONT_SIZES.lg,
     color: COLORS.textSecondary,
     textAlign: 'center',
     marginTop: SPACING.xs,
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
   },
 });

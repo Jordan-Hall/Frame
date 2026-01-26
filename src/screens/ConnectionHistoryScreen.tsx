@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,47 +13,26 @@ import { useAppStore } from '../store/useAppStore';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
 import { useTheme } from '../contexts/ThemeContext';
 import { Header, Card, EmptyState } from '../components';
+import { ConnectionHistoryRecord, TrustedDevice, BlockedDevice } from '../types';
 
-interface ConnectionHistoryItem {
-  id: string;
-  deviceName: string;
-  deviceId: string;
-  type: 'wifi' | 'bluetooth';
-  connectedAt: number;
-  disconnectedAt?: number;
-  photosReceived: number;
-  lastActiveAt: number;
-}
+type TabType = 'history' | 'trusted' | 'blocked';
 
 export function ConnectionHistoryScreen() {
   const navigation = useNavigation();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { connectedDevices, albums } = useAppStore();
-
-  const connectionHistory = useMemo(() => {
-    const history: ConnectionHistoryItem[] = [];
-
-    // Add currently connected devices
-    connectedDevices.forEach((device) => {
-      const photosReceived = albums
-        .flatMap((a) => a.photos)
-        .filter((p) => p.senderId === device.id).length;
-
-      history.push({
-        id: device.id,
-        deviceName: device.name,
-        deviceId: device.id,
-        type: device.type,
-        connectedAt: device.connectedAt,
-        photosReceived,
-        lastActiveAt: device.lastActiveAt || device.connectedAt,
-      });
-    });
-
-    // Sort by last active (most recent first)
-    return history.sort((a, b) => b.lastActiveAt - a.lastActiveAt);
-  }, [connectedDevices, albums]);
+  const [activeTab, setActiveTab] = useState<TabType>('history');
+  
+  const {
+    connectionHistory,
+    trustedDevices,
+    blockedDevices,
+    clearConnectionHistory,
+    removeTrustedDevice,
+    removeBlockedDevice,
+    addTrustedDevice,
+    addBlockedDevice,
+  } = useAppStore();
 
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp);
@@ -86,16 +66,9 @@ export function ConnectionHistoryScreen() {
     return date.toLocaleDateString();
   };
 
-  const formatConnectionTime = (timestamp: number) => {
-    return new Date(timestamp).toLocaleString();
-  };
-
-  const getConnectionDuration = (connectedAt: number, disconnectedAt?: number) => {
-    const endTime = disconnectedAt || Date.now();
-    const duration = endTime - connectedAt;
-
-    const hours = Math.floor(duration / (60 * 60 * 1000));
-    const minutes = Math.floor((duration % (60 * 60 * 1000)) / (60 * 1000));
+  const formatDuration = (ms: number) => {
+    const hours = Math.floor(ms / (60 * 60 * 1000));
+    const minutes = Math.floor((ms % (60 * 60 * 1000)) / (60 * 1000));
 
     if (hours > 0) {
       return `${hours}h ${minutes}m`;
@@ -103,91 +76,371 @@ export function ConnectionHistoryScreen() {
     return `${minutes}m`;
   };
 
-  const renderConnectionItem = (item: ConnectionHistoryItem) => (
-    <Card key={item.id} style={styles.connectionCard}>
-      <View style={styles.connectionHeader}>
-        <View style={[styles.connectionIcon, { backgroundColor: colors.primary + '20' }]}>
+  const getActionIcon = (action: ConnectionHistoryRecord['action']) => {
+    switch (action) {
+      case 'approved':
+      case 'auto_approved':
+        return 'checkmark-circle';
+      case 'rejected':
+      case 'auto_rejected':
+        return 'close-circle';
+      case 'expired':
+        return 'time';
+      case 'disconnected':
+        return 'log-out';
+      default:
+        return 'help-circle';
+    }
+  };
+
+  const getActionColor = (action: ConnectionHistoryRecord['action']) => {
+    switch (action) {
+      case 'approved':
+      case 'auto_approved':
+        return colors.success;
+      case 'rejected':
+      case 'auto_rejected':
+        return colors.error;
+      case 'expired':
+        return colors.warning;
+      case 'disconnected':
+        return colors.textSecondary;
+      default:
+        return colors.textMuted;
+    }
+  };
+
+  const getActionText = (action: ConnectionHistoryRecord['action']) => {
+    switch (action) {
+      case 'approved':
+        return 'Approved';
+      case 'auto_approved':
+        return 'Auto-Approved (Trusted)';
+      case 'rejected':
+        return 'Rejected';
+      case 'auto_rejected':
+        return 'Auto-Rejected (Blocked)';
+      case 'expired':
+        return 'Expired';
+      case 'disconnected':
+        return 'Disconnected';
+      default:
+        return 'Unknown';
+    }
+  };
+
+  const handleClearHistory = () => {
+    Alert.alert(
+      'Clear History',
+      'Are you sure you want to clear all connection history? This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear',
+          style: 'destructive',
+          onPress: clearConnectionHistory,
+        },
+      ]
+    );
+  };
+
+  const handleRemoveTrusted = (device: TrustedDevice) => {
+    Alert.alert(
+      'Remove Trusted Device',
+      `Are you sure you want to remove "${device.deviceName}" from trusted devices? Future connections will require manual approval.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => removeTrustedDevice(device.deviceId),
+        },
+      ]
+    );
+  };
+
+  const handleRemoveBlocked = (device: BlockedDevice) => {
+    Alert.alert(
+      'Unblock Device',
+      `Are you sure you want to unblock "${device.deviceName}"? This device will be able to request connections again.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Unblock',
+          onPress: () => removeBlockedDevice(device.deviceId),
+        },
+      ]
+    );
+  };
+
+  const handleBlockFromHistory = (record: ConnectionHistoryRecord) => {
+    Alert.alert(
+      'Block Device',
+      `Block "${record.deviceName}"? This device will be automatically rejected in the future.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Block',
+          style: 'destructive',
+          onPress: () => addBlockedDevice(record.deviceId, record.deviceName, 'Blocked from history'),
+        },
+      ]
+    );
+  };
+
+  const handleTrustFromHistory = (record: ConnectionHistoryRecord) => {
+    Alert.alert(
+      'Trust Device',
+      `Trust "${record.deviceName}"? This device will be automatically approved in the future.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Trust',
+          onPress: () => addTrustedDevice(record.deviceId, record.deviceName),
+        },
+      ]
+    );
+  };
+
+  const renderHistoryItem = (item: ConnectionHistoryRecord) => (
+    <Card key={item.id} style={styles.itemCard}>
+      <View style={styles.itemHeader}>
+        <View style={[styles.actionIcon, { backgroundColor: getActionColor(item.action) + '20' }]}>
           <Ionicons
-            name={item.type === 'wifi' ? 'wifi' : 'bluetooth'}
-            size={24}
-            color={colors.primary}
+            name={getActionIcon(item.action)}
+            size={20}
+            color={getActionColor(item.action)}
           />
         </View>
-        <View style={styles.connectionInfo}>
+        <View style={styles.itemInfo}>
           <Text style={styles.deviceName}>{item.deviceName}</Text>
-          <Text style={styles.deviceId}>{item.deviceId}</Text>
+          <Text style={styles.actionText}>{getActionText(item.action)}</Text>
         </View>
-        {!item.disconnectedAt && (
-          <View style={styles.activeIndicator}>
-            <View style={styles.activeDot} />
-            <Text style={styles.activeText}>Active</Text>
-          </View>
-        )}
+        <Text style={styles.timestamp}>{formatDate(item.timestamp)}</Text>
       </View>
 
-      <View style={styles.connectionStats}>
-        <View style={styles.stat}>
-          <Text style={styles.statLabel}>Photos Received</Text>
-          <Text style={styles.statValue}>{item.photosReceived}</Text>
-        </View>
-        <View style={styles.stat}>
-          <Text style={styles.statLabel}>Last Active</Text>
-          <Text style={styles.statValue}>{formatDate(item.lastActiveAt)}</Text>
-        </View>
-        <View style={styles.stat}>
-          <Text style={styles.statLabel}>Duration</Text>
-          <Text style={styles.statValue}>
-            {getConnectionDuration(item.connectedAt, item.disconnectedAt)}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.connectionDetails}>
+      <View style={styles.itemDetails}>
         <View style={styles.detailRow}>
-          <Ionicons name="calendar-outline" size={16} color={colors.textSecondary} />
+          <Ionicons
+            name={item.type === 'wifi' ? 'wifi' : 'bluetooth'}
+            size={14}
+            color={colors.textSecondary}
+          />
           <Text style={styles.detailText}>
-            Connected {formatConnectionTime(item.connectedAt)}
+            {item.type === 'wifi' ? 'WiFi' : 'Bluetooth'}
           </Text>
         </View>
-        {item.disconnectedAt && (
+        {item.photosReceived !== undefined && item.photosReceived > 0 && (
           <View style={styles.detailRow}>
-            <Ionicons name="close-circle-outline" size={16} color={colors.textSecondary} />
-            <Text style={styles.detailText}>
-              Disconnected {formatConnectionTime(item.disconnectedAt)}
-            </Text>
+            <Ionicons name="images" size={14} color={colors.textSecondary} />
+            <Text style={styles.detailText}>{item.photosReceived} photos</Text>
           </View>
         )}
+        {item.sessionDuration !== undefined && item.sessionDuration > 0 && (
+          <View style={styles.detailRow}>
+            <Ionicons name="time" size={14} color={colors.textSecondary} />
+            <Text style={styles.detailText}>{formatDuration(item.sessionDuration)}</Text>
+          </View>
+        )}
+      </View>
+
+      <View style={styles.itemActions}>
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={() => handleTrustFromHistory(item)}
+        >
+          <Ionicons name="shield-checkmark" size={16} color={colors.success} />
+          <Text style={[styles.actionButtonText, { color: colors.success }]}>Trust</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={() => handleBlockFromHistory(item)}
+        >
+          <Ionicons name="ban" size={16} color={colors.error} />
+          <Text style={[styles.actionButtonText, { color: colors.error }]}>Block</Text>
+        </TouchableOpacity>
       </View>
     </Card>
   );
 
+  const renderTrustedItem = (device: TrustedDevice) => (
+    <Card key={device.deviceId} style={styles.itemCard}>
+      <View style={styles.itemHeader}>
+        <View style={[styles.actionIcon, { backgroundColor: colors.success + '20' }]}>
+          <Ionicons name="shield-checkmark" size={20} color={colors.success} />
+        </View>
+        <View style={styles.itemInfo}>
+          <Text style={styles.deviceName}>{device.deviceName}</Text>
+          <Text style={styles.actionText}>
+            {device.addedBy === 'manual' ? 'Manually trusted' : 'Auto-trusted on approval'}
+          </Text>
+        </View>
+        <TouchableOpacity onPress={() => handleRemoveTrusted(device)}>
+          <Ionicons name="close-circle" size={24} color={colors.textMuted} />
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.timestampSmall}>Trusted {formatDate(device.trustedAt)}</Text>
+    </Card>
+  );
+
+  const renderBlockedItem = (device: BlockedDevice) => (
+    <Card key={device.deviceId} style={styles.itemCard}>
+      <View style={styles.itemHeader}>
+        <View style={[styles.actionIcon, { backgroundColor: colors.error + '20' }]}>
+          <Ionicons name="ban" size={20} color={colors.error} />
+        </View>
+        <View style={styles.itemInfo}>
+          <Text style={styles.deviceName}>{device.deviceName}</Text>
+          <Text style={styles.actionText}>{device.reason || 'Blocked by user'}</Text>
+        </View>
+        <TouchableOpacity onPress={() => handleRemoveBlocked(device)}>
+          <Ionicons name="close-circle" size={24} color={colors.textMuted} />
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.timestampSmall}>Blocked {formatDate(device.blockedAt)}</Text>
+    </Card>
+  );
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'history':
+        if (connectionHistory.length === 0) {
+          return (
+            <EmptyState
+              icon="time-outline"
+              title="No Connection History"
+              message="Connection requests and their outcomes will appear here."
+            />
+          );
+        }
+        return (
+          <>
+            <View style={styles.listHeader}>
+              <Text style={styles.listCount}>
+                {connectionHistory.length} record{connectionHistory.length !== 1 ? 's' : ''}
+              </Text>
+              <TouchableOpacity onPress={handleClearHistory}>
+                <Text style={styles.clearButton}>Clear All</Text>
+              </TouchableOpacity>
+            </View>
+            {connectionHistory.map(renderHistoryItem)}
+          </>
+        );
+
+      case 'trusted':
+        if (trustedDevices.length === 0) {
+          return (
+            <EmptyState
+              icon="shield-checkmark-outline"
+              title="No Trusted Devices"
+              message="Devices you trust will be automatically approved when they connect."
+            />
+          );
+        }
+        return (
+          <>
+            <View style={styles.listHeader}>
+              <Text style={styles.listCount}>
+                {trustedDevices.length} device{trustedDevices.length !== 1 ? 's' : ''}
+              </Text>
+            </View>
+            {trustedDevices.map(renderTrustedItem)}
+          </>
+        );
+
+      case 'blocked':
+        if (blockedDevices.length === 0) {
+          return (
+            <EmptyState
+              icon="ban-outline"
+              title="No Blocked Devices"
+              message="Devices you block will be automatically rejected when they try to connect."
+            />
+          );
+        }
+        return (
+          <>
+            <View style={styles.listHeader}>
+              <Text style={styles.listCount}>
+                {blockedDevices.length} device{blockedDevices.length !== 1 ? 's' : ''}
+              </Text>
+            </View>
+            {blockedDevices.map(renderBlockedItem)}
+          </>
+        );
+    }
+  };
+
   return (
     <View style={styles.container}>
       <Header title="Connection History" onBackPress={() => navigation.goBack()} />
+
+      {/* Tabs */}
+      <View style={styles.tabContainer}>
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'history' && styles.tabActive]}
+          onPress={() => setActiveTab('history')}
+        >
+          <Ionicons
+            name="time"
+            size={18}
+            color={activeTab === 'history' ? colors.primary : colors.textSecondary}
+          />
+          <Text style={[styles.tabText, activeTab === 'history' && styles.tabTextActive]}>
+            History
+          </Text>
+          {connectionHistory.length > 0 && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{connectionHistory.length}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'trusted' && styles.tabActive]}
+          onPress={() => setActiveTab('trusted')}
+        >
+          <Ionicons
+            name="shield-checkmark"
+            size={18}
+            color={activeTab === 'trusted' ? colors.primary : colors.textSecondary}
+          />
+          <Text style={[styles.tabText, activeTab === 'trusted' && styles.tabTextActive]}>
+            Trusted
+          </Text>
+          {trustedDevices.length > 0 && (
+            <View style={[styles.badge, { backgroundColor: colors.success }]}>
+              <Text style={styles.badgeText}>{trustedDevices.length}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'blocked' && styles.tabActive]}
+          onPress={() => setActiveTab('blocked')}
+        >
+          <Ionicons
+            name="ban"
+            size={18}
+            color={activeTab === 'blocked' ? colors.primary : colors.textSecondary}
+          />
+          <Text style={[styles.tabText, activeTab === 'blocked' && styles.tabTextActive]}>
+            Blocked
+          </Text>
+          {blockedDevices.length > 0 && (
+            <View style={[styles.badge, { backgroundColor: colors.error }]}>
+              <Text style={styles.badgeText}>{blockedDevices.length}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+      </View>
 
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {connectionHistory.length === 0 ? (
-          <EmptyState
-            icon="link-outline"
-            title="No Connections Yet"
-            message="When you connect with other devices, they'll appear here."
-          />
-        ) : (
-          <>
-            <View style={styles.header}>
-              <Text style={styles.title}>Connection History</Text>
-              <Text style={styles.subtitle}>
-                {connectionHistory.length} connection{connectionHistory.length !== 1 ? 's' : ''}
-              </Text>
-            </View>
-
-            {connectionHistory.map((item) => renderConnectionItem(item))}
-          </>
-        )}
+        {renderTabContent()}
       </ScrollView>
     </View>
   );
@@ -199,6 +452,48 @@ const createStyles = (colors: any) =>
       flex: 1,
       backgroundColor: colors.background,
     },
+    tabContainer: {
+      flexDirection: 'row',
+      paddingHorizontal: SPACING.md,
+      paddingVertical: SPACING.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    tab: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: SPACING.sm,
+      paddingHorizontal: SPACING.sm,
+      borderRadius: BORDER_RADIUS.md,
+      gap: SPACING.xs,
+    },
+    tabActive: {
+      backgroundColor: colors.primary + '20',
+    },
+    tabText: {
+      fontSize: FONT_SIZES.sm,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    tabTextActive: {
+      color: colors.primary,
+      fontWeight: '600',
+    },
+    badge: {
+      backgroundColor: colors.primary,
+      borderRadius: BORDER_RADIUS.round,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      minWidth: 20,
+      alignItems: 'center',
+    },
+    badgeText: {
+      fontSize: FONT_SIZES.xs,
+      color: '#fff',
+      fontWeight: '600',
+    },
     scrollView: {
       flex: 1,
     },
@@ -206,100 +501,91 @@ const createStyles = (colors: any) =>
       padding: SPACING.md,
       paddingBottom: SPACING.xxl,
     },
-    header: {
-      marginBottom: SPACING.lg,
-    },
-    title: {
-      fontSize: FONT_SIZES.xxl,
-      fontWeight: '700',
-      color: colors.text,
-      marginBottom: SPACING.xs,
-    },
-    subtitle: {
-      fontSize: FONT_SIZES.md,
-      color: colors.textSecondary,
-    },
-    connectionCard: {
-      marginBottom: SPACING.md,
-    },
-    connectionHeader: {
+    listHeader: {
       flexDirection: 'row',
+      justifyContent: 'space-between',
       alignItems: 'center',
       marginBottom: SPACING.md,
     },
-    connectionIcon: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
+    listCount: {
+      fontSize: FONT_SIZES.sm,
+      color: colors.textSecondary,
+    },
+    clearButton: {
+      fontSize: FONT_SIZES.sm,
+      color: colors.error,
+      fontWeight: '600',
+    },
+    itemCard: {
+      marginBottom: SPACING.sm,
+    },
+    itemHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    actionIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    connectionInfo: {
+    itemInfo: {
       flex: 1,
       marginLeft: SPACING.md,
     },
     deviceName: {
-      fontSize: FONT_SIZES.lg,
+      fontSize: FONT_SIZES.md,
       fontWeight: '600',
       color: colors.text,
-      marginBottom: 2,
     },
-    deviceId: {
+    actionText: {
       fontSize: FONT_SIZES.sm,
       color: colors.textSecondary,
+      marginTop: 2,
     },
-    activeIndicator: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: colors.success + '20',
-      paddingHorizontal: SPACING.sm,
-      paddingVertical: 4,
-      borderRadius: BORDER_RADIUS.sm,
-    },
-    activeDot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: colors.success,
-      marginRight: 4,
-    },
-    activeText: {
+    timestamp: {
       fontSize: FONT_SIZES.xs,
-      fontWeight: '600',
-      color: colors.success,
+      color: colors.textMuted,
     },
-    connectionStats: {
-      flexDirection: 'row',
-      borderTopWidth: 1,
-      borderBottomWidth: 1,
-      borderColor: colors.border,
-      paddingVertical: SPACING.md,
-      marginBottom: SPACING.md,
-    },
-    stat: {
-      flex: 1,
-      alignItems: 'center',
-    },
-    statLabel: {
+    timestampSmall: {
       fontSize: FONT_SIZES.xs,
-      color: colors.textSecondary,
-      marginBottom: 4,
+      color: colors.textMuted,
+      marginTop: SPACING.sm,
+      marginLeft: 52,
     },
-    statValue: {
-      fontSize: FONT_SIZES.lg,
-      fontWeight: '700',
-      color: colors.text,
-    },
-    connectionDetails: {
-      gap: SPACING.xs,
+    itemDetails: {
+      flexDirection: 'row',
+      marginTop: SPACING.sm,
+      marginLeft: 52,
+      gap: SPACING.md,
     },
     detailRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: SPACING.xs,
+      gap: 4,
     },
     detailText: {
-      fontSize: FONT_SIZES.sm,
+      fontSize: FONT_SIZES.xs,
       color: colors.textSecondary,
+    },
+    itemActions: {
+      flexDirection: 'row',
+      marginTop: SPACING.md,
+      marginLeft: 52,
+      gap: SPACING.md,
+    },
+    actionButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingVertical: SPACING.xs,
+      paddingHorizontal: SPACING.sm,
+      borderRadius: BORDER_RADIUS.sm,
+      backgroundColor: colors.backgroundSecondary,
+    },
+    actionButtonText: {
+      fontSize: FONT_SIZES.xs,
+      fontWeight: '600',
     },
   });

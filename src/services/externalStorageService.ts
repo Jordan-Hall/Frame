@@ -1,4 +1,5 @@
-import * as FileSystem from 'expo-file-system';
+import { File, Directory, Paths } from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import * as MediaLibrary from 'expo-media-library';
 
@@ -23,16 +24,15 @@ export async function isExternalStorageAvailable(): Promise<boolean> {
   }
 
   try {
-    // Check if we have permission
-    const { status } = await MediaLibrary.getPermissionsAsync();
-    if (status !== 'granted') {
+    // Check if we have permission using accessPrivileges for images only
+    const { status, accessPrivileges } = await MediaLibrary.getPermissionsAsync(false);
+    if (status !== 'granted' && accessPrivileges !== 'limited') {
       return false;
     }
 
-    // Check if external storage directory exists
-    // On Android, this would typically be /storage/emulated/0/ or SD card path
-    const info = await FileSystem.getInfoAsync(FileSystem.documentDirectory || '');
-    return info.exists;
+    // Check if document directory exists using new API
+    const docDir = new Directory(Paths.document);
+    return docDir.exists;
   } catch (error) {
     console.error('Failed to check external storage:', error);
     return false;
@@ -46,12 +46,13 @@ export async function getStorageLocations(): Promise<StorageLocation[]> {
   const locations: StorageLocation[] = [];
 
   try {
-    // Add internal storage
-    if (FileSystem.documentDirectory) {
-      const freeSpace = await getAvailableSpace(FileSystem.documentDirectory);
+    // Add internal storage using new API
+    const docDir = new Directory(Paths.document);
+    if (docDir.exists) {
+      const freeSpace = await getAvailableSpace(Paths.document.uri);
       locations.push({
         id: 'internal',
-        path: FileSystem.documentDirectory,
+        path: Paths.document.uri + '/',
         name: 'Internal Storage',
         available: true,
         freeSpace,
@@ -176,8 +177,9 @@ export async function requestExternalStoragePermissions(): Promise<boolean> {
   }
 
   try {
-    const { status } = await MediaLibrary.requestPermissionsAsync();
-    return status === 'granted';
+    // Request only media permissions without audio
+    const { status, accessPrivileges } = await MediaLibrary.requestPermissionsAsync(false);
+    return status === 'granted' || accessPrivileges === 'limited';
   } catch (error) {
     console.error('Failed to request storage permissions:', error);
     return false;
@@ -195,7 +197,7 @@ export async function getStorageUsageStats(): Promise<{
 }> {
   try {
     const location = currentStorageLocation || {
-      path: FileSystem.documentDirectory || '',
+      path: Paths.document.uri + '/',
       freeSpace: 0,
       totalSpace: 0,
     };

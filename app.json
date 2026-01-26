@@ -16,13 +16,19 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.frame.photoframe",
-      "associatedDomains": ["applinks:frame.app"],
+      "associatedDomains": [
+        "applinks:frame.app",
+        "applinks:frame.app"
+      ],
       "infoPlist": {
         "NSBonjourServices": [
           "_googlecast._tcp",
+          "_CC1AD845._googlecast._tcp",
+          "_googlecast._tcp",
           "_CC1AD845._googlecast._tcp"
         ],
-        "NSLocalNetworkUsageDescription": "Frame needs to discover Cast devices on your local network to stream your slideshow."
+        "NSLocalNetworkUsageDescription": "Frame needs to discover Cast devices on your local network to stream your slideshow.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -50,7 +56,7 @@
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
         "android.permission.READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_AUDIO",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.ACCESS_MEDIA_LOCATION"
       ],
       "intentFilters": [
         {
@@ -87,7 +93,13 @@
         "expo-media-library",
         {
           "photosPermission": "Allow Frame to access your photos for creating slideshows.",
-          "savePhotosPermission": "Allow Frame to save photos to your library."
+          "savePhotosPermission": "Allow Frame to save photos to your library.",
+          "isAccessMediaLocationEnabled": true,
+          "granularPermissions": [
+            "photo",
+            "video",
+            "audio"
+          ]
         }
       ],
       [
@@ -118,7 +130,8 @@
           "androidPlayServicesCastFrameworkVersion": "21.3.0"
         }
       ],
-      "@react-native-tvos/config-tv"
+      "@react-native-tvos/config-tv",
+      "react-native-ble-plx"
     ],
     "extra": {
       "eas": {

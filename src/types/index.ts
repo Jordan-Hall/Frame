@@ -20,6 +20,21 @@ export interface MediaItem {
   isFavorite: boolean;
   reactions: Reaction[];
   importSource?: ImportSource;
+  // Per-image display settings
+  displaySettings?: MediaDisplaySettings;
+}
+
+// Per-image display customization
+export interface MediaDisplaySettings {
+  fitMode: 'contain' | 'cover' | 'fill' | 'smart'; // How image fits screen
+  rotation: 0 | 90 | 180 | 270; // Manual rotation override
+  zoom: number; // 1.0 = normal, 1.5 = 150%
+  panX: number; // Horizontal offset (-1 to 1)
+  panY: number; // Vertical offset (-1 to 1)
+  flipHorizontal: boolean;
+  flipVertical: boolean;
+  brightness: number; // 0.5 - 1.5, default 1.0
+  contrast: number; // 0.5 - 1.5, default 1.0
 }
 
 // Legacy Photo type for compatibility
@@ -85,6 +100,47 @@ export interface PendingConnection {
   type: 'wifi' | 'bluetooth';
   address: string;
   requestedAt: number;
+  expiresAt?: number; // Auto-reject after this time (24 hours by default)
+}
+
+// Trusted device that will be auto-approved
+export interface TrustedDevice {
+  deviceId: string;
+  deviceName: string;
+  trustedAt: number;
+  addedBy: 'manual' | 'auto'; // manual = user added, auto = from "always trust" option
+}
+
+// Blocked device that will be auto-rejected
+export interface BlockedDevice {
+  deviceId: string;
+  deviceName: string;
+  blockedAt: number;
+  reason?: string;
+}
+
+// Connection history record
+export interface ConnectionHistoryRecord {
+  id: string;
+  deviceId: string;
+  deviceName: string;
+  type: 'wifi' | 'bluetooth';
+  action: 'approved' | 'rejected' | 'expired' | 'auto_approved' | 'auto_rejected' | 'disconnected';
+  timestamp: number;
+  photosReceived?: number;
+  sessionDuration?: number; // in milliseconds
+}
+
+// Connection approval settings
+export interface ConnectionApprovalSettings {
+  requireApproval: boolean;
+  approvalMethod: 'simple' | 'biometric' | 'pin';
+  approvalPin?: string; // 4-6 digit PIN
+  requestExpirationHours: number; // Default 24 hours
+  autoRejectExpired: boolean;
+  notifyOnRequest: boolean;
+  notifySound: boolean;
+  notifyVibration: boolean;
 }
 
 // Slideshow settings with all Frameo features
@@ -108,7 +164,7 @@ export interface SlideshowSettings {
   captionPosition: CaptionPosition;
   captionSize: 'small' | 'medium' | 'large';
 
-  // Overlay settings
+  // Overlay settings (legacy - kept for compatibility)
   showClock: boolean;
   clockPosition: OverlayPosition;
   clockFormat: '12h' | '24h';
@@ -116,10 +172,55 @@ export interface SlideshowSettings {
   weatherPosition: OverlayPosition;
   weatherUnit: 'celsius' | 'fahrenheit';
 
+  // Widget system (new)
+  widgets: SlideshowWidget[];
+
   // Advanced
   brightness: number; // 0-100
   autoHideOverlays: boolean;
   overlayTimeout: number;
+}
+
+// Widget types available for slideshow
+export type WidgetType = 'clock' | 'weather' | 'caption' | 'date' | 'battery' | 'message' | 'custom-text';
+
+// Slideshow widget configuration
+export interface SlideshowWidget {
+  id: string;
+  type: WidgetType;
+  enabled: boolean;
+  // Position as percentage of screen (0-100)
+  x: number;
+  y: number;
+  // Size as percentage of screen (5-100)
+  width: number;
+  height: number;
+  // Widget-specific settings
+  settings: WidgetSettings;
+  // Styling
+  opacity: number; // 0-1
+  backgroundColor?: string;
+  textColor?: string;
+  fontSize?: 'small' | 'medium' | 'large';
+}
+
+// Widget-specific settings
+export interface WidgetSettings {
+  // Clock widget
+  clockFormat?: '12h' | '24h';
+  showSeconds?: boolean;
+  showDate?: boolean;
+  // Weather widget
+  weatherUnit?: 'celsius' | 'fahrenheit';
+  showForecast?: boolean;
+  // Caption widget
+  showSender?: boolean;
+  // Custom text widget
+  customText?: string;
+  // Message widget
+  messageText?: string;
+  // Date widget
+  dateFormat?: 'short' | 'long' | 'full';
 }
 
 export type TransitionType = 'fade' | 'slide' | 'zoom' | 'none' | 'dissolve' | 'flip';
@@ -178,8 +279,9 @@ export interface FrameSettings {
   themeId: string; // ID of selected theme preset
 
   // Display
-  orientation: 'auto' | 'portrait' | 'landscape';
+  orientation: 'auto' | 'portrait' | 'landscape' | 'reverse-portrait' | 'reverse-landscape';
   screenTimeout: number; // minutes, 0 = never
+  lockOrientation: boolean; // Lock to current detected orientation
 
   // Schedule
   scheduleEnabled: boolean;
@@ -201,6 +303,13 @@ export interface FrameSettings {
   maxStorageMB: number;
 }
 
+export interface WeatherForecastItem {
+  time: Date;
+  temperature: number;
+  condition: WeatherCondition;
+  icon: string;
+}
+
 export interface WeatherData {
   location: string;
   temperature: number;
@@ -208,6 +317,13 @@ export interface WeatherData {
   humidity: number;
   icon: string;
   updatedAt: number;
+  forecast?: WeatherForecastItem[];
+  nextChange?: {
+    time: Date;
+    condition: WeatherCondition;
+    icon: string;
+    description: string;
+  };
 }
 
 export type WeatherCondition = 'sunny' | 'cloudy' | 'rainy' | 'snowy' | 'stormy' | 'foggy' | 'windy' | 'partly-cloudy';
@@ -318,6 +434,8 @@ export type RootStackParamList = {
   FAQ: undefined;
   UserGuide: undefined;
   AccessibilitySettings: undefined;
+  ConnectionApprovalSettings: undefined;
+  BluetoothPairing: undefined;
 };
 
 export type MainTabParamList = {

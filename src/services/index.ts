@@ -123,7 +123,7 @@ export {
   type EncryptedPayload,
 } from './p2pService';
 
-// Web Upload Server
+// Web Upload Server (100% local, no cloud)
 export {
   startWebServer,
   stopWebServer,
@@ -143,6 +143,10 @@ export {
   generateMessageQRData,
   parseMessageQRData,
   generateMessageWebInterface,
+  initializeLiveMessaging,
+  stopLiveMessaging,
+  isLiveMessagingActive,
+  getLiveMessagingUrl,
 } from './liveMessageService';
 
 // Deep Linking
@@ -221,3 +225,77 @@ export {
   migrateToExternalStorage,
   initializeExternalStorage,
 } from './externalStorageService';
+
+// Invite Code Service
+export {
+  loadDiscoveredFrames,
+  registerDiscoveredFrame,
+  updateFrameLastSeen,
+  removeDiscoveredFrame,
+  getFrameByInviteCode,
+  isValidInviteCodeFormat,
+  validateInviteCode,
+  registerSelfAsFrame,
+  getAllDiscoveredFrames,
+  clearDiscoveredFrames,
+  broadcastFramePresence,
+  type RegisteredFrame,
+} from './inviteCodeService';
+
+// Local P2P Server (100% local, no cloud)
+export {
+  startLocalServer,
+  stopLocalServer,
+  isLocalServerRunning,
+  getLocalServerUrl,
+  broadcastMessage,
+  getConnectedClients,
+  generateServerQRData,
+  type ServerConfig,
+  type ReceivedPhoto,
+  type LiveMessage as P2PMessage,
+  type ConnectionRequest as P2PConnectionRequest,
+} from './localP2PServer';
+
+// Bluetooth (local-only)
+export {
+  isBluetoothSupported,
+  requestBluetoothPermissions,
+  startBluetoothScan,
+  connectToBluetoothDevice,
+  disconnectBluetoothDevice,
+  sendBluetoothMessage,
+  sendBluetoothPhoto,
+  type BluetoothDeviceInfo,
+} from './bluetoothService';
+
+// P2P Network (cross-network, uses peer IDs - for future libp2p integration)
+// Temporarily stubbed
+export const initializePeerIdentity = async () => null;
+export const getPeerIdentity = () => null;
+export const generateConnectionString = () => null;
+export const parseConnectionString = () => null;
+export const startP2PNetwork = async () => false;
+export const stopP2PNetwork = async () => {};
+export const isP2PNetworkRunning = () => false;
+export const connectToPeer = async () => false;
+export const approveP2PConnection = async () => false;
+export const rejectP2PConnection = async () => false;
+export const disconnectFromPeer = async () => false;
+export const sendP2PMessage = async () => false;
+export const sendP2PPhoto = async () => false;
+export const getKnownPeers = () => [];
+export const getP2PConnectedPeers = () => [];
+export const registerP2PPeer = async () => {};
+export const removeP2PPeer = async () => {};
+export const generateInviteCode = () => 'XXXX-XXXX';
+export const validateInviteCodeFormat = () => false;
+export const formatInviteCode = (code: string) => code;
+
+// Types for compatibility
+export interface PeerIdentity { id: string; displayName: string; }
+export interface KnownPeer { peerId: string; displayName: string; }
+export interface PeerMessage { type: string; peerId: string; }
+export interface P2PConfig { displayName: string; }
+export interface PhotoPayload { id: string; }
+export interface ConnectionRequestPayload { peerId: string; }

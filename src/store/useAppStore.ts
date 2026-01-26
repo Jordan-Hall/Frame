@@ -18,12 +18,17 @@ import {
   FrameNotification,
   CloudAccount,
   WeatherData,
+  TrustedDevice,
+  BlockedDevice,
+  ConnectionHistoryRecord,
+  ConnectionApprovalSettings,
 } from '../types';
 import {
   DEFAULT_SLIDESHOW_SETTINGS,
   DEFAULT_FRAME_SETTINGS,
   DEFAULT_GESTURE_SETTINGS,
   DEFAULT_ACCESSIBILITY_SETTINGS,
+  DEFAULT_CONNECTION_APPROVAL_SETTINGS,
   STORAGE_KEYS,
   generateInviteCode,
 } from '../constants';
@@ -54,11 +59,31 @@ interface AppState {
   // Connections
   connectedDevices: ConnectedDevice[];
   pendingConnections: PendingConnection[];
-  addPendingConnection: (connection: Omit<PendingConnection, 'id' | 'requestedAt'>) => void;
-  approveConnection: (connectionId: string) => void;
-  rejectConnection: (connectionId: string) => void;
+  addPendingConnection: (connection: Omit<PendingConnection, 'id' | 'requestedAt' | 'expiresAt'>) => void;
+  approveConnection: (connectionId: string, trustDevice?: boolean) => void;
+  rejectConnection: (connectionId: string, blockDevice?: boolean) => void;
   removeConnectedDevice: (deviceId: string) => void;
   updateDeviceActivity: (deviceId: string) => void;
+  cleanupExpiredConnections: () => void;
+
+  // Trusted & Blocked Devices
+  trustedDevices: TrustedDevice[];
+  blockedDevices: BlockedDevice[];
+  addTrustedDevice: (deviceId: string, deviceName: string) => void;
+  removeTrustedDevice: (deviceId: string) => void;
+  addBlockedDevice: (deviceId: string, deviceName: string, reason?: string) => void;
+  removeBlockedDevice: (deviceId: string) => void;
+  isDeviceTrusted: (deviceId: string) => boolean;
+  isDeviceBlocked: (deviceId: string) => boolean;
+
+  // Connection History
+  connectionHistory: ConnectionHistoryRecord[];
+  addConnectionHistoryRecord: (record: Omit<ConnectionHistoryRecord, 'id' | 'timestamp'>) => void;
+  clearConnectionHistory: () => void;
+
+  // Connection Approval Settings
+  connectionApprovalSettings: ConnectionApprovalSettings;
+  updateConnectionApprovalSettings: (settings: Partial<ConnectionApprovalSettings>) => void;
 
   // Settings
   slideshowSettings: SlideshowSettings;
@@ -111,6 +136,7 @@ interface AppState {
   setPrivateAlbumUnlocked: (unlocked: boolean) => void;
   moveToPrivateAlbum: (albumId: string, mediaId: string) => void;
   moveFromPrivateAlbum: (mediaId: string, targetAlbumId: string) => void;
+  addToPrivateAlbum: (media: MediaItem[]) => void;
   getPrivatePhotos: () => MediaItem[];
   getPrivateAlbum: () => Album | undefined;
 
@@ -132,6 +158,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   albums: [],
   connectedDevices: [],
   pendingConnections: [],
+  trustedDevices: [],
+  blockedDevices: [],
+  connectionHistory: [],
+  connectionApprovalSettings: DEFAULT_CONNECTION_APPROVAL_SETTINGS,
   slideshowSettings: DEFAULT_SLIDESHOW_SETTINGS,
   frameSettings: DEFAULT_FRAME_SETTINGS,
   gestureSettings: DEFAULT_GESTURE_SETTINGS,
@@ -431,17 +461,62 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   // Connection actions
   addPendingConnection: (connection) => {
+    const state = get();
+
+    // Check if device is blocked
+    if (state.blockedDevices.some((d) => d.deviceId === connection.deviceId)) {
+      // Auto-reject blocked devices
+      get().addConnectionHistoryRecord({
+        deviceId: connection.deviceId,
+        deviceName: connection.deviceName,
+        type: connection.type,
+        action: 'auto_rejected',
+      });
+      return;
+    }
+
+    // Check if device is trusted
+    if (state.trustedDevices.some((d) => d.deviceId === connection.deviceId)) {
+      // Auto-approve trusted devices
+      const newDevice: ConnectedDevice = {
+        id: connection.deviceId,
+        name: connection.deviceName,
+        type: connection.type,
+        address: connection.address,
+        connectedAt: Date.now(),
+        approved: true,
+        lastActiveAt: Date.now(),
+        photoCount: 0,
+      };
+
+      set((state) => ({
+        connectedDevices: [...state.connectedDevices, newDevice],
+      }));
+
+      get().addConnectionHistoryRecord({
+        deviceId: connection.deviceId,
+        deviceName: connection.deviceName,
+        type: connection.type,
+        action: 'auto_approved',
+      });
+      get().saveToStorage();
+      return;
+    }
+
+    // Add to pending connections with expiration
+    const expirationHours = state.connectionApprovalSettings.requestExpirationHours;
     const newConnection: PendingConnection = {
       ...connection,
       id: uuidv4(),
       requestedAt: Date.now(),
+      expiresAt: Date.now() + expirationHours * 60 * 60 * 1000,
     };
     set((state) => ({
       pendingConnections: [...state.pendingConnections, newConnection],
     }));
   },
 
-  approveConnection: (connectionId: string) => {
+  approveConnection: (connectionId: string, trustDevice?: boolean) => {
     set((state) => {
       const pending = state.pendingConnections.find((c) => c.id === connectionId);
       if (!pending) return state;
@@ -457,23 +532,97 @@ export const useAppStore = create<AppState>((set, get) => ({
         photoCount: 0,
       };
 
+      // Add to trusted devices if requested
+      let newTrustedDevices = state.trustedDevices;
+      if (trustDevice) {
+        const alreadyTrusted = state.trustedDevices.some((d) => d.deviceId === pending.deviceId);
+        if (!alreadyTrusted) {
+          newTrustedDevices = [
+            ...state.trustedDevices,
+            {
+              deviceId: pending.deviceId,
+              deviceName: pending.deviceName,
+              trustedAt: Date.now(),
+              addedBy: 'auto',
+            },
+          ];
+        }
+      }
+
+      // Add to history
+      get().addConnectionHistoryRecord({
+        deviceId: pending.deviceId,
+        deviceName: pending.deviceName,
+        type: pending.type,
+        action: 'approved',
+      });
+
       const newState = {
         connectedDevices: [...state.connectedDevices, newDevice],
         pendingConnections: state.pendingConnections.filter((c) => c.id !== connectionId),
+        trustedDevices: newTrustedDevices,
       };
       get().saveToStorage();
       return newState;
     });
   },
 
-  rejectConnection: (connectionId: string) => {
-    set((state) => ({
-      pendingConnections: state.pendingConnections.filter((c) => c.id !== connectionId),
-    }));
+  rejectConnection: (connectionId: string, blockDevice?: boolean) => {
+    set((state) => {
+      const pending = state.pendingConnections.find((c) => c.id === connectionId);
+      if (!pending) {
+        return { pendingConnections: state.pendingConnections.filter((c) => c.id !== connectionId) };
+      }
+
+      // Add to blocked devices if requested
+      let newBlockedDevices = state.blockedDevices;
+      if (blockDevice) {
+        const alreadyBlocked = state.blockedDevices.some((d) => d.deviceId === pending.deviceId);
+        if (!alreadyBlocked) {
+          newBlockedDevices = [
+            ...state.blockedDevices,
+            {
+              deviceId: pending.deviceId,
+              deviceName: pending.deviceName,
+              blockedAt: Date.now(),
+              reason: 'Rejected by user',
+            },
+          ];
+        }
+      }
+
+      // Add to history
+      get().addConnectionHistoryRecord({
+        deviceId: pending.deviceId,
+        deviceName: pending.deviceName,
+        type: pending.type,
+        action: 'rejected',
+      });
+
+      get().saveToStorage();
+      return {
+        pendingConnections: state.pendingConnections.filter((c) => c.id !== connectionId),
+        blockedDevices: newBlockedDevices,
+      };
+    });
   },
 
   removeConnectedDevice: (deviceId: string) => {
     set((state) => {
+      const device = state.connectedDevices.find((d) => d.id === deviceId);
+      if (device) {
+        // Calculate session duration
+        const sessionDuration = Date.now() - device.connectedAt;
+        get().addConnectionHistoryRecord({
+          deviceId: device.id,
+          deviceName: device.name,
+          type: device.type,
+          action: 'disconnected',
+          photosReceived: device.photoCount,
+          sessionDuration,
+        });
+      }
+
       const newState = {
         connectedDevices: state.connectedDevices.filter((d) => d.id !== deviceId),
       };
@@ -488,6 +637,137 @@ export const useAppStore = create<AppState>((set, get) => ({
         d.id === deviceId ? { ...d, lastActiveAt: Date.now() } : d
       ),
     }));
+  },
+
+  cleanupExpiredConnections: () => {
+    const state = get();
+    if (!state.connectionApprovalSettings.autoRejectExpired) return;
+
+    const now = Date.now();
+    const expired = state.pendingConnections.filter((c) => c.expiresAt && c.expiresAt < now);
+
+    if (expired.length > 0) {
+      // Add expired connections to history
+      expired.forEach((c) => {
+        get().addConnectionHistoryRecord({
+          deviceId: c.deviceId,
+          deviceName: c.deviceName,
+          type: c.type,
+          action: 'expired',
+        });
+      });
+
+      set((state) => ({
+        pendingConnections: state.pendingConnections.filter((c) => !c.expiresAt || c.expiresAt >= now),
+      }));
+    }
+  },
+
+  // Trusted & Blocked Devices
+  addTrustedDevice: (deviceId: string, deviceName: string) => {
+    set((state) => {
+      const alreadyTrusted = state.trustedDevices.some((d) => d.deviceId === deviceId);
+      if (alreadyTrusted) return state;
+
+      const newState = {
+        trustedDevices: [
+          ...state.trustedDevices,
+          {
+            deviceId,
+            deviceName,
+            trustedAt: Date.now(),
+            addedBy: 'manual' as const,
+          },
+        ],
+        // Also remove from blocked if present
+        blockedDevices: state.blockedDevices.filter((d) => d.deviceId !== deviceId),
+      };
+      get().saveToStorage();
+      return newState;
+    });
+  },
+
+  removeTrustedDevice: (deviceId: string) => {
+    set((state) => {
+      const newState = {
+        trustedDevices: state.trustedDevices.filter((d) => d.deviceId !== deviceId),
+      };
+      get().saveToStorage();
+      return newState;
+    });
+  },
+
+  addBlockedDevice: (deviceId: string, deviceName: string, reason?: string) => {
+    set((state) => {
+      const alreadyBlocked = state.blockedDevices.some((d) => d.deviceId === deviceId);
+      if (alreadyBlocked) return state;
+
+      const newState = {
+        blockedDevices: [
+          ...state.blockedDevices,
+          {
+            deviceId,
+            deviceName,
+            blockedAt: Date.now(),
+            reason,
+          },
+        ],
+        // Also remove from trusted if present
+        trustedDevices: state.trustedDevices.filter((d) => d.deviceId !== deviceId),
+        // Remove any pending connections from this device
+        pendingConnections: state.pendingConnections.filter((c) => c.deviceId !== deviceId),
+        // Disconnect if currently connected
+        connectedDevices: state.connectedDevices.filter((d) => d.id !== deviceId),
+      };
+      get().saveToStorage();
+      return newState;
+    });
+  },
+
+  removeBlockedDevice: (deviceId: string) => {
+    set((state) => {
+      const newState = {
+        blockedDevices: state.blockedDevices.filter((d) => d.deviceId !== deviceId),
+      };
+      get().saveToStorage();
+      return newState;
+    });
+  },
+
+  isDeviceTrusted: (deviceId: string) => {
+    return get().trustedDevices.some((d) => d.deviceId === deviceId);
+  },
+
+  isDeviceBlocked: (deviceId: string) => {
+    return get().blockedDevices.some((d) => d.deviceId === deviceId);
+  },
+
+  // Connection History
+  addConnectionHistoryRecord: (record) => {
+    const newRecord: ConnectionHistoryRecord = {
+      ...record,
+      id: uuidv4(),
+      timestamp: Date.now(),
+    };
+    set((state) => ({
+      connectionHistory: [newRecord, ...state.connectionHistory].slice(0, 500), // Keep last 500
+    }));
+  },
+
+  clearConnectionHistory: () => {
+    set({ connectionHistory: [] });
+    get().saveToStorage();
+  },
+
+  // Connection Approval Settings
+  updateConnectionApprovalSettings: (settings: Partial<ConnectionApprovalSettings>) => {
+    set((state) => {
+      const newState = {
+        connectionApprovalSettings: { ...state.connectionApprovalSettings, ...settings },
+      };
+      get().saveToStorage();
+      return newState;
+    });
   },
 
   // Settings actions
@@ -751,6 +1031,44 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
   },
 
+  addToPrivateAlbum: (media: MediaItem[]) => {
+    set((state) => {
+      let privateAlbum = state.albums.find((a) => a.id === 'private-album');
+      let newAlbums = state.albums;
+
+      // Mark all media as hidden
+      const hiddenMedia = media.map((m) => ({ ...m, isHidden: true }));
+
+      if (!privateAlbum) {
+        // Create private album with media
+        privateAlbum = {
+          id: 'private-album',
+          name: 'Private',
+          photos: hiddenMedia,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          isDefault: false,
+        };
+        newAlbums = [...newAlbums, privateAlbum];
+      } else {
+        // Add to existing private album
+        newAlbums = newAlbums.map((album) => {
+          if (album.id === 'private-album') {
+            return {
+              ...album,
+              photos: [...album.photos, ...hiddenMedia],
+              updatedAt: Date.now(),
+            };
+          }
+          return album;
+        });
+      }
+
+      return { albums: newAlbums };
+    });
+    get().saveToStorage();
+  },
+
   getPrivatePhotos: () => {
     const state = get();
     const privateAlbum = state.albums.find((a) => a.id === 'private-album');
@@ -776,6 +1094,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         modeData,
         frameData,
         cloudData,
+        trustedDevicesData,
+        blockedDevicesData,
+        connectionHistoryData,
+        connectionApprovalSettingsData,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.ALBUMS),
         AsyncStorage.getItem(STORAGE_KEYS.SLIDESHOW_SETTINGS),
@@ -787,6 +1109,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         AsyncStorage.getItem(STORAGE_KEYS.APP_MODE),
         AsyncStorage.getItem(STORAGE_KEYS.FRAME_STATE),
         AsyncStorage.getItem(STORAGE_KEYS.CLOUD_ACCOUNTS),
+        AsyncStorage.getItem(STORAGE_KEYS.TRUSTED_DEVICES),
+        AsyncStorage.getItem(STORAGE_KEYS.BLOCKED_DEVICES),
+        AsyncStorage.getItem(STORAGE_KEYS.CONNECTION_HISTORY),
+        AsyncStorage.getItem(STORAGE_KEYS.CONNECTION_APPROVAL_SETTINGS),
       ]);
 
       // Handle legacy settings migration
@@ -843,6 +1169,12 @@ export const useAppStore = create<AppState>((set, get) => ({
           ? { ...JSON.parse(frameData), isSleeping: false, lastInteractionAt: Date.now() }
           : { currentAlbumId: null, isPlaying: false, currentPhotoIndex: 0, isSleeping: false, lastInteractionAt: Date.now() },
         cloudAccounts: cloudData ? JSON.parse(cloudData) : [],
+        trustedDevices: trustedDevicesData ? JSON.parse(trustedDevicesData) : [],
+        blockedDevices: blockedDevicesData ? JSON.parse(blockedDevicesData) : [],
+        connectionHistory: connectionHistoryData ? JSON.parse(connectionHistoryData) : [],
+        connectionApprovalSettings: connectionApprovalSettingsData
+          ? { ...DEFAULT_CONNECTION_APPROVAL_SETTINGS, ...JSON.parse(connectionApprovalSettingsData) }
+          : DEFAULT_CONNECTION_APPROVAL_SETTINGS,
         isInitialized: true,
       });
     } catch (error) {
@@ -865,6 +1197,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         AsyncStorage.setItem(STORAGE_KEYS.APP_MODE, JSON.stringify(state.appMode)),
         AsyncStorage.setItem(STORAGE_KEYS.FRAME_STATE, JSON.stringify(state.frameState)),
         AsyncStorage.setItem(STORAGE_KEYS.CLOUD_ACCOUNTS, JSON.stringify(state.cloudAccounts)),
+        AsyncStorage.setItem(STORAGE_KEYS.TRUSTED_DEVICES, JSON.stringify(state.trustedDevices)),
+        AsyncStorage.setItem(STORAGE_KEYS.BLOCKED_DEVICES, JSON.stringify(state.blockedDevices)),
+        AsyncStorage.setItem(STORAGE_KEYS.CONNECTION_HISTORY, JSON.stringify(state.connectionHistory)),
+        AsyncStorage.setItem(STORAGE_KEYS.CONNECTION_APPROVAL_SETTINGS, JSON.stringify(state.connectionApprovalSettings)),
       ]);
     } catch (error) {
       console.error('Failed to save to storage:', error);

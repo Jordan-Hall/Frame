@@ -1,13 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect, useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
@@ -15,7 +16,14 @@ import { RootStackParamList } from '../types';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
 import { useTheme } from '../contexts/ThemeContext';
 import { Header, Button } from '../components';
-import { generateMessageQRData } from '../services';
+import { 
+  generateMessageQRData, 
+  initializeLiveMessaging, 
+  stopLiveMessaging,
+  isLiveMessagingActive,
+  getLiveMessagingUrl,
+  sendLiveMessage,
+} from '../services';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -25,16 +33,70 @@ export function SendMessageScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const { deviceInfo, frameSettings } = useAppStore();
+  const [isServerRunning, setIsServerRunning] = useState(false);
+  const [serverUrl, setServerUrl] = useState<string | null>(null);
+  const [isStarting, setIsStarting] = useState(true);
+
+  // Start the live messaging server when screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      let mounted = true;
+
+      const startServer = async () => {
+        if (!deviceInfo) return;
+        
+        setIsStarting(true);
+        
+        try {
+          // Server temporarily disabled for debugging
+          const success = await initializeLiveMessaging({
+            frameId: deviceInfo.id,
+            frameName: frameSettings.name,
+            inviteCode: 'TEMP-CODE',
+          });
+          
+          if (mounted) {
+            setIsServerRunning(!!success);
+            if (success) {
+              setServerUrl(getLiveMessagingUrl());
+            }
+          }
+        } catch (error) {
+          console.error('Failed to start live messaging server:', error);
+          if (mounted) {
+            setIsServerRunning(false);
+          }
+        } finally {
+          if (mounted) {
+            setIsStarting(false);
+          }
+        }
+      };
+
+      startServer();
+
+      // Cleanup when screen loses focus
+      return () => {
+        mounted = false;
+        stopLiveMessaging();
+        setIsServerRunning(false);
+        setServerUrl(null);
+      };
+    }, [deviceInfo, frameSettings.name])
+  );
 
   const qrData = useMemo(() => {
-    if (!deviceInfo) return '';
+    if (!deviceInfo || !serverUrl) return '';
 
     return generateMessageQRData({
       deviceId: deviceInfo.id,
       deviceName: frameSettings.name,
       sessionId: `session-${Date.now()}`,
     });
-  }, [deviceInfo, frameSettings.name]);
+  }, [deviceInfo, frameSettings.name, serverUrl]);
+
+  // The actual URL for the message page
+  const messageUrl = serverUrl ? `${serverUrl}/live` : null;
 
   if (!deviceInfo) {
     return (
@@ -42,6 +104,42 @@ export function SendMessageScreen() {
         <Header title="Send Message" onBackPress={() => navigation.goBack()} />
         <View style={styles.emptyState}>
           <Text style={styles.emptyText}>Device information not available</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (isStarting) {
+    return (
+      <View style={styles.container}>
+        <Header title="Send Message to Frame" onBackPress={() => navigation.goBack()} />
+        <View style={styles.emptyState}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={[styles.emptyText, { marginTop: SPACING.lg }]}>
+            Starting live messaging server...
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (!isServerRunning || !serverUrl) {
+    return (
+      <View style={styles.container}>
+        <Header title="Send Message to Frame" onBackPress={() => navigation.goBack()} />
+        <View style={styles.emptyState}>
+          <Ionicons name="warning" size={48} color={colors.warning} />
+          <Text style={[styles.emptyText, { marginTop: SPACING.lg }]}>
+            Unable to start messaging server
+          </Text>
+          <Text style={[styles.description, { marginTop: SPACING.sm }]}>
+            Please ensure you're connected to a local network and try again.
+          </Text>
+          <Button
+            title="Retry"
+            onPress={() => navigation.replace('SendMessage')}
+            style={{ marginTop: SPACING.lg }}
+          />
         </View>
       </View>
     );
@@ -60,10 +158,15 @@ export function SendMessageScreen() {
             <Ionicons name="chatbubbles" size={48} color={colors.primary} />
           </View>
 
-          <Text style={styles.title}>Send Live Messages</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>Send Live Messages</Text>
+            <View style={styles.liveBadge}>
+              <View style={styles.liveDot} />
+              <Text style={styles.liveText}>LIVE</Text>
+            </View>
+          </View>
           <Text style={styles.description}>
-            Others can scan this QR code to send messages that appear on the frame during slideshows.
-            Messages can be read aloud if enabled.
+            Anyone can scan this QR code with their phone camera to instantly open a web page and send messages to your frame. No app needed!
           </Text>
         </View>
 
@@ -81,6 +184,12 @@ export function SendMessageScreen() {
               logoBorderRadius={10}
             />
           </View>
+          
+          {/* Server URL */}
+          <View style={styles.serverUrlContainer}>
+            <Text style={styles.serverUrlLabel}>Or type this URL in any browser:</Text>
+            <Text style={styles.serverUrl}>{messageUrl}</Text>
+          </View>
         </View>
 
         {/* Instructions */}
@@ -92,7 +201,7 @@ export function SendMessageScreen() {
               <Text style={styles.stepNumberText}>1</Text>
             </View>
             <Text style={styles.stepText}>
-              Have someone scan this QR code with their phone's camera
+              Point any phone camera at this QR code - a link will appear
             </Text>
           </View>
 
@@ -101,7 +210,7 @@ export function SendMessageScreen() {
               <Text style={styles.stepNumberText}>2</Text>
             </View>
             <Text style={styles.stepText}>
-              They'll open a web page where they can type their message
+              Tap the link to open — no app download needed
             </Text>
           </View>
 
@@ -110,9 +219,17 @@ export function SendMessageScreen() {
               <Text style={styles.stepNumberText}>3</Text>
             </View>
             <Text style={styles.stepText}>
-              The message appears on the frame and can be read aloud
+              Type your message and hit send - it shows on the frame instantly!
             </Text>
           </View>
+        </View>
+
+        {/* Privacy Notice */}
+        <View style={styles.privacySection}>
+          <Ionicons name="shield-checkmark" size={24} color={colors.success} />
+          <Text style={styles.privacyText}>
+            100% Local - Messages are sent directly over your local network. No internet required, no cloud storage.
+          </Text>
         </View>
 
         {/* Device Info */}
@@ -143,6 +260,7 @@ const createStyles = (colors: any) => StyleSheet.create({
   emptyText: {
     fontSize: FONT_SIZES.lg,
     color: colors.textMuted,
+    textAlign: 'center',
   },
   section: {
     alignItems: 'center',
@@ -157,12 +275,37 @@ const createStyles = (colors: any) => StyleSheet.create({
     justifyContent: 'center',
     marginBottom: SPACING.lg,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: SPACING.sm,
+  },
   title: {
     fontSize: FONT_SIZES.xxl,
     fontWeight: '700',
     color: colors.text,
-    marginBottom: SPACING.sm,
     textAlign: 'center',
+  },
+  liveBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FF5252',
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginLeft: SPACING.sm,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'white',
+    marginRight: 4,
+  },
+  liveText: {
+    fontSize: FONT_SIZES.xs,
+    fontWeight: '700',
+    color: 'white',
   },
   description: {
     fontSize: FONT_SIZES.md,
@@ -187,6 +330,25 @@ const createStyles = (colors: any) => StyleSheet.create({
         elevation: 4,
       },
     }),
+  },
+  serverUrlContainer: {
+    marginTop: SPACING.lg,
+    alignItems: 'center',
+    backgroundColor: colors.cardBackground,
+    padding: SPACING.md,
+    borderRadius: BORDER_RADIUS.md,
+    width: '100%',
+  },
+  serverUrlLabel: {
+    fontSize: FONT_SIZES.sm,
+    color: colors.textSecondary,
+    marginBottom: SPACING.xs,
+  },
+  serverUrl: {
+    fontSize: FONT_SIZES.md,
+    fontWeight: '600',
+    color: colors.primary,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
   },
   instructionsSection: {
     backgroundColor: colors.cardBackground,
@@ -225,6 +387,23 @@ const createStyles = (colors: any) => StyleSheet.create({
     color: colors.textSecondary,
     lineHeight: 22,
     paddingTop: 4,
+  },
+  privacySection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.successLight || colors.cardBackground,
+    borderRadius: BORDER_RADIUS.lg,
+    padding: SPACING.md,
+    marginBottom: SPACING.lg,
+    borderWidth: 1,
+    borderColor: colors.success,
+  },
+  privacyText: {
+    flex: 1,
+    fontSize: FONT_SIZES.sm,
+    color: colors.success,
+    marginLeft: SPACING.sm,
+    lineHeight: 18,
   },
   deviceInfo: {
     backgroundColor: colors.cardBackground,
