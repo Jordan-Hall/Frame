@@ -37,3 +37,4 @@ export { EditMetadataScreen } from './EditMetadataScreen';
 export { PrivacyPolicyScreen } from './PrivacyPolicyScreen';
 export { TermsOfServiceScreen } from './TermsOfServiceScreen';
 export { FAQScreen } from './FAQScreen';
+export { UserGuideScreen } from './UserGuideScreen';

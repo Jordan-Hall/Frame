@@ -49,6 +49,7 @@ import {
   PrivacyPolicyScreen,
   TermsOfServiceScreen,
   FAQScreen,
+  UserGuideScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -199,7 +200,8 @@ export function AppNavigator() {
         <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
         <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} />
         <Stack.Screen name="FAQ" component={FAQScreen} />
+        <Stack.Screen name="UserGuide" component={UserGuideScreen} />
       </Stack.Navigator>
-    </NavigationContainer>
+    </NavigationContext>
   );
 }

@@ -150,6 +150,15 @@ export function AboutScreen() {
             </TVFocusable>
 
             <TVFocusable
+              onPress={() => navigation.navigate('UserGuide')}
+              style={styles.linkRow}
+            >
+              <Ionicons name="book-outline" size={20} color={COLORS.text} />
+              <Text style={styles.linkText}>User Guide</Text>
+              <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
+            </TVFocusable>
+
+            <TVFocusable
               onPress={() => navigation.navigate('FAQ')}
               style={styles.linkRow}
             >

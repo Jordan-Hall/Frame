@@ -295,6 +295,7 @@ export type RootStackParamList = {
   PrivacyPolicy: undefined;
   TermsOfService: undefined;
   FAQ: undefined;
+  UserGuide: undefined;
 };
 
 export type MainTabParamList = {

@@ -166,7 +166,7 @@
 - [x] Terms of service
 
 ### Documentation
-- [ ] User manual
+- [x] User manual
 - [x] FAQ section
 - [ ] Troubleshooting guide
 - [ ] Video tutorials
@@ -291,10 +291,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 56
+**Completed**: 57
 **In Progress**: 0
-**Planned**: 44+
+**Planned**: 43+
 
-**Completion Rate**: ~56%
+**Completion Rate**: ~57%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 3-5 weeks
