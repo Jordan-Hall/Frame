@@ -286,6 +286,7 @@ export type RootStackParamList = {
   BatchOperations: { albumId: string; selectedPhotoIds: string[] };
   Statistics: undefined;
   ConnectionHistory: undefined;
+  Storage: undefined;
 };
 
 export type MainTabParamList = {

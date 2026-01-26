@@ -255,6 +255,13 @@ export function SettingsScreen() {
           <Text style={styles.sectionTitle}>Storage</Text>
           <Card padding="none">
             <SettingsItem
+              label="Storage Analytics"
+              description="View detailed storage usage"
+              icon="analytics-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('Storage')}
+            />
+            <SettingsItem
               label="Albums"
               value={`${albums.filter(a => !a.isTrashed).length}`}
               icon="albums-outline"

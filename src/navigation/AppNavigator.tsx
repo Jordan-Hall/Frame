@@ -40,6 +40,7 @@ import {
   StatisticsScreen,
   PhotoEditScreen,
   ConnectionHistoryScreen,
+  StorageScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -181,6 +182,7 @@ export function AppNavigator() {
         <Stack.Screen name="Statistics" component={StatisticsScreen} />
         <Stack.Screen name="PhotoEdit" component={PhotoEditScreen} />
         <Stack.Screen name="ConnectionHistory" component={ConnectionHistoryScreen} />
+        <Stack.Screen name="Storage" component={StorageScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
