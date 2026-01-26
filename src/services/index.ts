@@ -122,3 +122,12 @@ export {
   type P2PConnectionInfo,
   type EncryptedPayload,
 } from './p2pService';
+
+// Web Upload Server
+export {
+  startWebServer,
+  stopWebServer,
+  isServerRunning,
+  getServerUrl,
+  generateWebUploadQR,
+} from './webServerService';

@@ -270,6 +270,7 @@ export type RootStackParamList = {
   About: undefined;
   Friends: undefined;
   FrameProfile: undefined;
+  WebUpload: undefined;
 };
 
 export type MainTabParamList = {

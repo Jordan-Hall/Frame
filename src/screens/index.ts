@@ -17,3 +17,4 @@ export { MediaDetailScreen } from './MediaDetailScreen';
 export { FriendsScreen } from './FriendsScreen';
 export { FrameProfileScreen } from './FrameProfileScreen';
 export { AboutScreen } from './AboutScreen';
+export { WebUploadScreen } from './WebUploadScreen';

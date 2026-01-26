@@ -193,6 +193,13 @@ export function SettingsScreen() {
           <Text style={styles.sectionTitle}>Connections</Text>
           <Card padding="none">
             <SettingsItem
+              label="Web Upload"
+              description="Let others upload via web browser"
+              icon="globe-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('WebUpload')}
+            />
+            <SettingsItem
               label="Friends"
               value={`${connectedDevices.length} connected`}
               icon="people-outline"
