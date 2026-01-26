@@ -12,6 +12,7 @@ import {
   ScrollView,
   Share,
   Animated,
+  TextInput,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -67,6 +68,8 @@ export function MediaDetailScreen() {
     visiblePhotos.findIndex((p) => p.id === mediaId) ?? 0
   );
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isEditingCaption, setIsEditingCaption] = useState(false);
+  const [captionText, setCaptionText] = useState('');
 
   const videoRef = useRef<VideoRef>(null);
   const controlsOpacity = useRef(new Animated.Value(1)).current;
@@ -92,6 +95,22 @@ export function MediaDetailScreen() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    setCaptionText(currentMedia?.caption || '');
+  }, [currentMedia]);
+
+  const handleSaveCaption = useCallback(() => {
+    if (currentMedia) {
+      updateCaption(albumId, currentMedia.id, captionText);
+      setIsEditingCaption(false);
+    }
+  }, [albumId, currentMedia, captionText, updateCaption]);
+
+  const handleCancelCaption = useCallback(() => {
+    setCaptionText(currentMedia?.caption || '');
+    setIsEditingCaption(false);
+  }, [currentMedia]);
 
   const resetHideTimer = useCallback(() => {
     if (hideControlsTimer.current) {
@@ -313,13 +332,53 @@ export function MediaDetailScreen() {
         )}
 
         {/* Caption */}
-        {currentMedia.caption && (
+        {(currentMedia.caption || isEditingCaption) && (
           <View style={styles.captionContainer}>
-            <Text style={styles.captionText}>{currentMedia.caption}</Text>
-            {currentMedia.senderName && (
-              <Text style={styles.senderText}>From {currentMedia.senderName}</Text>
+            {isEditingCaption ? (
+              <View style={styles.captionEditContainer}>
+                <TextInput
+                  style={styles.captionInput}
+                  value={captionText}
+                  onChangeText={setCaptionText}
+                  placeholder="Add a caption..."
+                  placeholderTextColor={COLORS.textMuted}
+                  multiline
+                  autoFocus
+                />
+                <View style={styles.captionEditButtons}>
+                  <TouchableOpacity onPress={handleCancelCaption} style={styles.captionButton}>
+                    <Text style={styles.captionButtonText}>Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={handleSaveCaption} style={[styles.captionButton, styles.captionButtonPrimary]}>
+                    <Text style={[styles.captionButtonText, styles.captionButtonTextPrimary]}>Save</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : (
+              <>
+                <View style={styles.captionHeader}>
+                  <Text style={styles.captionText}>{currentMedia.caption}</Text>
+                  <TouchableOpacity onPress={() => setIsEditingCaption(true)} style={styles.captionEditIcon}>
+                    <Ionicons name="create-outline" size={20} color={COLORS.text} />
+                  </TouchableOpacity>
+                </View>
+                {currentMedia.senderName && (
+                  <Text style={styles.senderText}>From {currentMedia.senderName}</Text>
+                )}
+              </>
             )}
           </View>
+        )}
+
+        {/* Add Caption button when no caption exists */}
+        {!currentMedia.caption && !isEditingCaption && (
+          <TouchableOpacity
+            style={styles.addCaptionButton}
+            onPress={() => setIsEditingCaption(true)}
+          >
+            <Ionicons name="add-circle-outline" size={20} color={COLORS.primary} />
+            <Text style={styles.addCaptionText}>Add Caption</Text>
+          </TouchableOpacity>
         )}
       </View>
 
@@ -600,6 +659,67 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontSize: FONT_SIZES.sm,
     marginTop: SPACING.xs,
+  },
+  captionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  captionEditIcon: {
+    padding: SPACING.xs,
+    marginLeft: SPACING.sm,
+  },
+  captionEditContainer: {
+    width: '100%',
+  },
+  captionInput: {
+    color: COLORS.text,
+    fontSize: FONT_SIZES.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: BORDER_RADIUS.sm,
+    padding: SPACING.sm,
+    minHeight: 80,
+    marginBottom: SPACING.sm,
+    textAlignVertical: 'top',
+  },
+  captionEditButtons: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: SPACING.sm,
+  },
+  captionButton: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: BORDER_RADIUS.sm,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  captionButtonPrimary: {
+    backgroundColor: COLORS.primary,
+  },
+  captionButtonText: {
+    color: COLORS.text,
+    fontSize: FONT_SIZES.md,
+    fontWeight: '600',
+  },
+  captionButtonTextPrimary: {
+    color: '#FFFFFF',
+  },
+  addCaptionButton: {
+    position: 'absolute',
+    bottom: 120,
+    left: SPACING.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.sm,
+    gap: SPACING.xs,
+  },
+  addCaptionText: {
+    color: COLORS.primary,
+    fontSize: FONT_SIZES.md,
+    fontWeight: '600',
   },
   controlsOverlay: {
     ...StyleSheet.absoluteFillObject,
