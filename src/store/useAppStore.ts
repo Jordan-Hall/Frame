@@ -115,6 +115,10 @@ interface AppState {
   // Initialization
   isInitialized: boolean;
   setInitialized: (value: boolean) => void;
+
+  // Onboarding
+  hasCompletedOnboarding: boolean;
+  completeOnboarding: () => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -139,6 +143,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   cloudAccounts: [],
   privateAlbumUnlocked: false,
   isInitialized: false,
+  hasCompletedOnboarding: false,
 
   // Album actions
   addAlbum: (name: string) => {
@@ -824,5 +829,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setInitialized: (value: boolean) => {
     set({ isInitialized: value });
+  },
+
+  // Onboarding
+  completeOnboarding: () => {
+    set({ hasCompletedOnboarding: true });
+    get().saveToStorage();
   },
 }));

@@ -253,6 +253,7 @@ export interface GestureSettings {
 
 // Navigation
 export type RootStackParamList = {
+  Onboarding: undefined;
   Main: undefined;
   Slideshow: { albumId: string };
   AlbumDetail: { albumId: string };

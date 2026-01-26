@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { RootStackParamList, MainTabParamList } from '../types';
 import { COLORS } from '../constants';
+import { useAppStore } from '../store/useAppStore';
 import {
   HomeScreen,
   AlbumsScreen,
@@ -33,6 +34,7 @@ import {
   TrashScreen,
   HiddenPhotosScreen,
   SearchScreen,
+  OnboardingScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -108,15 +110,26 @@ function MainTabs() {
 }
 
 export function AppNavigator() {
+  const { hasCompletedOnboarding } = useAppStore();
+
   return (
     <NavigationContainer>
       <Stack.Navigator
+        initialRouteName={hasCompletedOnboarding ? 'Main' : 'Onboarding'}
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: COLORS.background },
           animation: 'slide_from_right',
         }}
       >
+        <Stack.Screen
+          name="Onboarding"
+          component={OnboardingScreen}
+          options={{
+            headerShown: false,
+            gestureEnabled: false,
+          }}
+        />
         <Stack.Screen name="Main" component={MainTabs} />
         <Stack.Screen
           name="Slideshow"
