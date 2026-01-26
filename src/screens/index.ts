@@ -24,3 +24,4 @@ export { HiddenPhotosScreen } from './HiddenPhotosScreen';
 export { SearchScreen } from './SearchScreen';
 export { OnboardingScreen } from './OnboardingScreen';
 export { SmartAlbumsScreen } from './SmartAlbumsScreen';
+export { BatchOperationsScreen } from './BatchOperationsScreen';

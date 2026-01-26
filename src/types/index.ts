@@ -282,6 +282,7 @@ export type RootStackParamList = {
   HiddenPhotos: undefined;
   Search: undefined;
   SmartAlbums: undefined;
+  BatchOperations: { albumId: string; selectedPhotoIds: string[] };
 };
 
 export type MainTabParamList = {

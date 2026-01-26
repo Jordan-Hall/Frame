@@ -36,6 +36,7 @@ import {
   SearchScreen,
   OnboardingScreen,
   SmartAlbumsScreen,
+  BatchOperationsScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -173,6 +174,7 @@ export function AppNavigator() {
         <Stack.Screen name="HiddenPhotos" component={HiddenPhotosScreen} />
         <Stack.Screen name="Search" component={SearchScreen} />
         <Stack.Screen name="SmartAlbums" component={SmartAlbumsScreen} />
+        <Stack.Screen name="BatchOperations" component={BatchOperationsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
