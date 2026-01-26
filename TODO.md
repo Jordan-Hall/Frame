@@ -74,10 +74,10 @@
 - [x] Smart QR codes (app + web)
 - [x] Web upload server
 - [x] P2P with E2E encryption
-- [ ] Deep linking (frame:// URLs)
-- [ ] Universal links
-- [ ] Connection history
-- [ ] Recent connections
+- [x] Deep linking (frame:// URLs)
+- [x] Universal links
+- [x] Connection history
+- [x] Recent connections
 
 ## 🎨 Priority: Low (Nice to Have)
 
@@ -235,6 +235,8 @@
 - Caption editing (inline with save/cancel)
 - Zoom and pan controls for photos
 - Advanced video player with controls
+- Deep linking (frame:// and universal links)
+- Connection history screen
 
 ### In Progress (🚧)
 - QR + invite code validation
@@ -280,10 +282,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 36
+**Completed**: 38
 **In Progress**: 0
-**Planned**: 64+
+**Planned**: 62+
 
-**Completion Rate**: ~36%
+**Completion Rate**: ~38%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 3-5 weeks
