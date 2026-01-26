@@ -21,3 +21,4 @@ export { WebUploadScreen } from './WebUploadScreen';
 export { SendMessageScreen } from './SendMessageScreen';
 export { TrashScreen } from './TrashScreen';
 export { HiddenPhotosScreen } from './HiddenPhotosScreen';
+export { SearchScreen } from './SearchScreen';

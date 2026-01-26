@@ -39,7 +39,7 @@
 
 ### Photo Management
 - [x] Hide selected photos
-- [ ] Un-hide photos view
+- [x] Un-hide photos view
 - [ ] Photo captions/descriptions
 - [ ] Edit photo metadata
 - [ ] Photo search

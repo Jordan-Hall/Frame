@@ -32,6 +32,7 @@ import {
   SendMessageScreen,
   TrashScreen,
   HiddenPhotosScreen,
+  SearchScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -156,6 +157,7 @@ export function AppNavigator() {
         <Stack.Screen name="SendMessage" component={SendMessageScreen} />
         <Stack.Screen name="Trash" component={TrashScreen} />
         <Stack.Screen name="HiddenPhotos" component={HiddenPhotosScreen} />
+        <Stack.Screen name="Search" component={SearchScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

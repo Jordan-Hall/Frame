@@ -118,6 +118,14 @@ export function AlbumsScreen() {
       <View style={styles.headerActions}>
         <TouchableOpacity
           style={styles.headerButton}
+          onPress={() => navigation.navigate('Search')}
+        >
+          <Ionicons name="search" size={24} color={COLORS.text} />
+          <Text style={styles.headerButtonText}>Search</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.headerButton}
           onPress={() => {
             setIsSelecting(!isSelecting);
             setSelectedAlbums(new Set());
