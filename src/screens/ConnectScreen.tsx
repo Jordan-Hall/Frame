@@ -22,7 +22,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function ConnectScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const { deviceInfo, setDeviceInfo, connectedDevices, pendingConnections, appMode, setAppMode, removeConnectedDevice } =
+  const { deviceInfo, setDeviceInfo, connectedDevices, pendingConnections, appMode, setAppMode, removeConnectedDevice, frameSettings } =
     useAppStore();
 
   const [isLoading, setIsLoading] = useState(false);
@@ -276,6 +276,8 @@ export function ConnectScreen() {
           deviceName={deviceInfo.name}
           ipAddress={deviceInfo.ipAddress}
           port={deviceInfo.port}
+          requiresInviteCode={frameSettings.requireApproval}
+          inviteCode={frameSettings.inviteCode}
         />
       )}
 

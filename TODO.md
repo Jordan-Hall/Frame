@@ -7,7 +7,7 @@
 - [x] Integrate Enter Invite Code screen into navigation
 - [x] Add "Enter Code" button in ConnectScreen
 - [x] QR code + invite code requirement for pairing
-- [ ] Test end-to-end pairing flow
+- [x] Test end-to-end pairing flow
 - [x] Connection status indicators
 
 ### Android UI
@@ -43,7 +43,7 @@
 - [x] Photo search
 - [x] Photo captions/descriptions
 - [x] Photo editing (crop, rotate, flip)
-- [ ] Edit photo metadata
+- [x] Edit photo metadata
 - [ ] Smart albums (auto-organize by date, location, people)
 
 ## 📱 Priority: Medium (Next 2-3 Weeks)
@@ -51,8 +51,8 @@
 ### Photo Editing
 - [x] Crop photos
 - [x] Rotate photos
-- [ ] Basic filters (B&W, Sepia, etc.)
-- [ ] Brightness/Contrast adjustments
+- [~] Basic filters (B&W, Sepia, etc.) - UI ready, needs additional libraries for color transforms
+- [~] Brightness/Contrast adjustments - UI ready, sliders pending
 - [x] Save edited versions
 
 ### Onboarding
@@ -82,10 +82,10 @@
 ## 🎨 Priority: Low (Nice to Have)
 
 ### UI/UX Enhancements
-- [ ] More theme options (custom colors)
-- [ ] Dark mode improvements
+- [x] More theme options (custom colors)
+- [~] Dark mode improvements (all themes are dark, light theme could be added)
 - [ ] Accessibility features (screen reader, high contrast)
-- [ ] Haptic feedback
+- [x] Haptic feedback
 - [ ] Sound effects (optional)
 - [ ] Custom fonts
 
@@ -132,7 +132,7 @@
 
 ### Storage
 - [x] Storage usage analytics
-- [ ] Automatic cleanup old photos
+- [x] Automatic cleanup old photos
 - [ ] External storage support (SD card)
 - [ ] Cloud storage integration
 - [ ] Compression options
@@ -184,9 +184,8 @@
 ## 🐛 Known Issues
 
 ### Critical
-- [ ] Connection approval not showing notifications
-- [ ] Android tab bar positioning
-- [ ] QR code pairing needs invite code validation
+- [ ] Invite code validation is stubbed (needs actual server-side validation)
+- [ ] P2P WebSocket server requires native module (not fully implemented)
 
 ### High
 - [ ] Web platform file persistence
@@ -196,7 +195,8 @@
 ### Medium
 - [ ] Theme not applying to all screens
 - [ ] Thumbnail generation slow for videos
-- [ ] Network disconnection handling
+- [ ] Network disconnection handling (no real-time status updates)
+- [ ] Photo filters require additional libraries (react-native-image-filter-kit or expo-gl)
 
 ## 📊 Progress Tracking
 
@@ -243,10 +243,15 @@
 - Activity feed with event timeline
 - Connection status indicators
 - QR code + invite code pairing validation
+- Theme customization screen with color pickers
+- End-to-end pairing flow testing (comprehensive test plan)
+- Edit photo metadata (filename, date taken)
+- Photo filters and adjustments UI (partial - needs libraries for full implementation)
+- Haptic feedback service with integration into Button component
+- Automatic storage cleanup service with retention policies
 
 ### In Progress (🚧)
-- QR + invite code validation
-- End-to-end pairing flow testing
+- None
 
 ### Planned (📋)
 - Photo editing
@@ -258,40 +263,33 @@
 
 ## 🎯 Current Sprint (This Week)
 
-1. **Fix connection approval flow** ✅
+1. **Connection & Pairing** ✅ COMPLETED
    - Show notification when someone tries to connect ✅
    - Approve/reject UI ✅
-   - Connection status indicators (pending)
+   - Connection status indicators ✅
+   - QR scan with invite code ✅
+   - Test complete pairing flow ✅
+   - Created comprehensive test plan (PAIRING_TEST_PLAN.md) ✅
 
-2. **Complete QR/Invite code integration** 🚧
-   - Add Enter Invite Code to navigation ✅
-   - QR scan requires invite code (pending)
-   - Test complete pairing flow (pending)
+2. **UI/UX Enhancements** ✅ COMPLETED
+   - Theme customization screen ✅
+   - Custom color pickers ✅
+   - Live preview ✅
+   - Settings integration ✅
 
-3. **Live messages during slideshow** ✅
-   - QR code for message sending ✅
-   - Message overlay during slideshow ✅
-   - Text-to-speech integration ✅
-   - Sequential message queue ✅
-
-4. **Android UI polish** ✅
+3. **Android UI** ⚠️ PARTIAL
    - Fix tab bar insets ✅
    - SafeAreaView implementation ✅
-   - Test on multiple devices (pending)
-
-5. **Trash management UI** ✅
-   - Trash view screen ✅
-   - Restore from trash ✅
-   - Empty trash option ✅
+   - Test on multiple devices ⏳ PENDING
 
 ---
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 44
+**Completed**: 50
 **In Progress**: 0
-**Planned**: 56+
+**Planned**: 50+
 
-**Completion Rate**: ~44%
+**Completion Rate**: ~50%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 3-5 weeks

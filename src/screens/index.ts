@@ -32,3 +32,5 @@ export { StorageScreen } from './StorageScreen';
 export { MemoriesScreen } from './MemoriesScreen';
 export { NotificationsScreen } from './NotificationsScreen';
 export { ActivityFeedScreen } from './ActivityFeedScreen';
+export { ThemeCustomizationScreen } from './ThemeCustomizationScreen';
+export { EditMetadataScreen } from './EditMetadataScreen';

@@ -154,3 +154,29 @@ export {
   getInitialDeepLink,
   type DeepLinkAction,
 } from './deepLinkService';
+
+// Haptic Feedback
+export {
+  initializeHaptics,
+  setHapticsEnabled,
+  areHapticsEnabled,
+  triggerLight,
+  triggerMedium,
+  triggerHeavy,
+  triggerSuccess,
+  triggerWarning,
+  triggerError,
+  triggerSelection,
+  trigger,
+  HapticPatterns,
+  HapticFeedbackType,
+} from './hapticsService';
+
+// Storage Cleanup
+export {
+  runAutoCleanup,
+  getCleanupRecommendations,
+  previewCleanup,
+  type CleanupOptions,
+  type CleanupResult,
+} from './storageCleanupService';

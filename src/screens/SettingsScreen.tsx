@@ -185,6 +185,13 @@ export function SettingsScreen() {
               type="navigation"
               onPress={() => navigation.navigate('FrameProfile')}
             />
+            <SettingsItem
+              label="Theme Customization"
+              description="Customize colors and appearance"
+              icon="color-palette-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('ThemeCustomization')}
+            />
           </Card>
         </View>
 

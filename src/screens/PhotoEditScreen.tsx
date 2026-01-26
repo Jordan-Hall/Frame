@@ -48,9 +48,12 @@ export function PhotoEditScreen() {
   const photo = album?.photos.find((p) => p.id === mediaId);
 
   const [editedUri, setEditedUri] = useState<string>(photo?.uri || '');
+  const [originalUri] = useState<string>(photo?.uri || '');
   const [isSaving, setIsSaving] = useState(false);
   const [rotation, setRotation] = useState(0);
   const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
+  const [brightness, setBrightness] = useState(1.0); // 0.5 to 1.5
+  const [contrast, setContrast] = useState(1.0); // 0.5 to 1.5
 
   if (!photo || !album) {
     return (
@@ -119,30 +122,41 @@ export function PhotoEditScreen() {
 
   const applyFilter = async (filterId: string) => {
     try {
-      let actions: ImageManipulator.Action[] = [];
+      if (filterId === 'none') {
+        setEditedUri(originalUri);
+        setSelectedFilter(null);
+        setBrightness(1.0);
+        setContrast(1.0);
+        return;
+      }
+
+      // Note: expo-image-manipulator has limited filter support
+      // For production, consider using react-native-image-filter-kit or expo-gl with shaders
+      // For now, we'll provide brightness/contrast adjustments via manual editing
 
       switch (filterId) {
         case 'grayscale':
-          // Grayscale effect - reduce saturation
-          actions = [];
-          break;
         case 'sepia':
-          // Sepia tone effect
-          actions = [];
+          Alert.alert(
+            'Filter Preview',
+            'Advanced color filters require additional libraries. Use brightness and contrast adjustments below for now.',
+            [{ text: 'OK' }]
+          );
+          setSelectedFilter(filterId);
           break;
         case 'brighten':
-          actions = [];
+          setBrightness(1.3);
+          setContrast(1.1);
+          setSelectedFilter(filterId);
           break;
         case 'darken':
-          actions = [];
+          setBrightness(0.7);
+          setContrast(1.1);
+          setSelectedFilter(filterId);
           break;
         default:
-          return;
+          setSelectedFilter(filterId);
       }
-
-      // Since expo-image-manipulator doesn't support color filters directly,
-      // we'll just toggle the filter selection for now
-      setSelectedFilter(filterId === selectedFilter ? null : filterId);
     } catch (error) {
       console.error('Failed to apply filter:', error);
       Alert.alert('Error', 'Failed to apply filter');
@@ -284,7 +298,7 @@ export function PhotoEditScreen() {
 
         {/* Filters */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Filters (Coming Soon)</Text>
+          <Text style={styles.sectionTitle}>Filters</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -311,7 +325,37 @@ export function PhotoEditScreen() {
               </TouchableOpacity>
             ))}
           </ScrollView>
+          <View style={[styles.infoBox, { marginTop: SPACING.sm }]}>
+            <Ionicons name="flask-outline" size={16} color={colors.textSecondary} />
+            <Text style={[styles.infoText, { fontSize: FONT_SIZES.xs }]}>
+              Note: Advanced color filters (B&W, Sepia) require additional libraries and will be
+              added in a future update. Use brightness/contrast for now.
+            </Text>
+          </View>
         </View>
+
+        {/* Adjustments */}
+        {selectedFilter && selectedFilter !== 'none' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Adjustments</Text>
+            <View style={styles.adjustmentRow}>
+              <Ionicons name="sunny-outline" size={20} color={colors.text} />
+              <Text style={styles.adjustmentLabel}>Brightness</Text>
+              <Text style={styles.adjustmentValue}>{brightness.toFixed(2)}</Text>
+            </View>
+            <View style={styles.adjustmentRow}>
+              <Ionicons name="contrast-outline" size={20} color={colors.text} />
+              <Text style={styles.adjustmentLabel}>Contrast</Text>
+              <Text style={styles.adjustmentValue}>{contrast.toFixed(2)}</Text>
+            </View>
+            <View style={[styles.infoBox, { marginTop: SPACING.sm }]}>
+              <Ionicons name="information-circle-outline" size={16} color={colors.textSecondary} />
+              <Text style={[styles.infoText, { fontSize: FONT_SIZES.xs }]}>
+                Brightness and contrast sliders will be added in the next update.
+              </Text>
+            </View>
+          </View>
+        )}
 
         {/* Info */}
         <View style={styles.infoBox}>
@@ -474,5 +518,25 @@ const createStyles = (colors: any) =>
       fontSize: FONT_SIZES.sm,
       color: colors.textSecondary,
       lineHeight: 20,
+    },
+    adjustmentRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.cardBackground,
+      borderRadius: BORDER_RADIUS.md,
+      padding: SPACING.md,
+      marginBottom: SPACING.sm,
+      gap: SPACING.sm,
+    },
+    adjustmentLabel: {
+      flex: 1,
+      fontSize: FONT_SIZES.md,
+      color: colors.text,
+    },
+    adjustmentValue: {
+      fontSize: FONT_SIZES.md,
+      fontWeight: '600',
+      color: colors.primary,
+      fontFamily: 'monospace',
     },
   });

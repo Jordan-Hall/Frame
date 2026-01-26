@@ -4,11 +4,13 @@ import { Theme, ThemeColors } from '../types';
 import { THEME_PRESETS, DEFAULT_THEME } from '../constants';
 
 const THEME_STORAGE_KEY = '@frame/theme';
+const CUSTOM_COLORS_STORAGE_KEY = '@frame/custom_colors';
 
 interface ThemeContextType {
   theme: Theme;
   colors: ThemeColors;
   setTheme: (themeId: string) => void;
+  setCustomColors: (customColors: Partial<ThemeColors>) => void;
   availableThemes: Theme[];
 }
 
@@ -20,10 +22,12 @@ interface ThemeProviderProps {
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<Theme>(DEFAULT_THEME);
+  const [customColors, setCustomColorsState] = useState<Partial<ThemeColors> | null>(null);
 
   // Load theme from storage on mount
   useEffect(() => {
     loadTheme();
+    loadCustomColors();
   }, []);
 
   const loadTheme = async () => {
@@ -40,6 +44,17 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     }
   };
 
+  const loadCustomColors = async () => {
+    try {
+      const savedColors = await AsyncStorage.getItem(CUSTOM_COLORS_STORAGE_KEY);
+      if (savedColors) {
+        setCustomColorsState(JSON.parse(savedColors));
+      }
+    } catch (error) {
+      console.error('Failed to load custom colors:', error);
+    }
+  };
+
   const setTheme = async (themeId: string) => {
     const newTheme = THEME_PRESETS.find((t) => t.id === themeId);
     if (newTheme) {
@@ -52,10 +67,25 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     }
   };
 
+  const setCustomColors = async (newCustomColors: Partial<ThemeColors>) => {
+    setCustomColorsState(newCustomColors);
+    try {
+      await AsyncStorage.setItem(CUSTOM_COLORS_STORAGE_KEY, JSON.stringify(newCustomColors));
+    } catch (error) {
+      console.error('Failed to save custom colors:', error);
+    }
+  };
+
+  // Merge custom colors with theme colors
+  const mergedColors: ThemeColors = customColors
+    ? { ...theme.colors, ...customColors }
+    : theme.colors;
+
   const value: ThemeContextType = {
     theme,
-    colors: theme.colors,
+    colors: mergedColors,
     setTheme,
+    setCustomColors,
     availableThemes: THEME_PRESETS,
   };
 

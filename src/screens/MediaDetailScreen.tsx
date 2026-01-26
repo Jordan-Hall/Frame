@@ -586,6 +586,14 @@ export function MediaDetailScreen() {
             )}
 
             <TVFocusable
+              onPress={() => navigation.navigate('EditMetadata', { mediaId: currentMedia.id, albumId })}
+              style={styles.actionButton}
+            >
+              <Ionicons name="information-circle-outline" size={24} color={COLORS.text} />
+              <Text style={styles.actionText}>Info</Text>
+            </TVFocusable>
+
+            <TVFocusable
               onPress={() => setShowReactions(true)}
               style={styles.actionButton}
             >

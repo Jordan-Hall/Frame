@@ -9,6 +9,8 @@ interface ConnectionQRCodeProps {
   deviceName: string;
   ipAddress: string | null;
   port: number;
+  requiresInviteCode?: boolean;
+  inviteCode?: string;
 }
 
 export function ConnectionQRCode({
@@ -16,6 +18,8 @@ export function ConnectionQRCode({
   deviceName,
   ipAddress,
   port,
+  requiresInviteCode = false,
+  inviteCode,
 }: ConnectionQRCodeProps) {
   const qrData = JSON.stringify({
     type: 'frame-connect',
@@ -23,6 +27,8 @@ export function ConnectionQRCode({
     name: deviceName,
     ip: ipAddress,
     port: port,
+    requiresInviteCode: requiresInviteCode,
+    inviteCode: requiresInviteCode ? inviteCode : undefined,
   });
 
   return (

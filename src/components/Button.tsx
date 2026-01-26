@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
+import { HapticPatterns } from '../services';
 
 interface ButtonProps {
   title: string;
@@ -48,10 +49,16 @@ export function Button({
     textStyle,
   ];
 
+  const handlePress = () => {
+    // Trigger haptic feedback
+    HapticPatterns.buttonPress();
+    onPress();
+  };
+
   return (
     <TouchableOpacity
       style={buttonStyles}
-      onPress={onPress}
+      onPress={handlePress}
       disabled={disabled || loading}
       activeOpacity={0.7}
     >

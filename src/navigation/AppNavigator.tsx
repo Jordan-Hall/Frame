@@ -44,6 +44,8 @@ import {
   MemoriesScreen,
   NotificationsScreen,
   ActivityFeedScreen,
+  ThemeCustomizationScreen,
+  EditMetadataScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -189,6 +191,8 @@ export function AppNavigator() {
         <Stack.Screen name="Memories" component={MemoriesScreen} />
         <Stack.Screen name="Notifications" component={NotificationsScreen} />
         <Stack.Screen name="ActivityFeed" component={ActivityFeedScreen} />
+        <Stack.Screen name="ThemeCustomization" component={ThemeCustomizationScreen} />
+        <Stack.Screen name="EditMetadata" component={EditMetadataScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

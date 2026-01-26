@@ -12,6 +12,7 @@ interface PhotoInfoOverlayProps {
   onHide: () => void;
   onAddReaction: (emoji: string) => void;
   onDeleteReaction: (reactionId: string) => void;
+  onEditMetadata?: () => void;
   currentUserId?: string;
 }
 
@@ -23,6 +24,7 @@ export function PhotoInfoOverlay({
   onHide,
   onAddReaction,
   onDeleteReaction,
+  onEditMetadata,
   currentUserId,
 }: PhotoInfoOverlayProps) {
   if (!visible || !media) {
@@ -184,6 +186,17 @@ export function PhotoInfoOverlay({
                 {media.isHidden ? 'Unhide' : 'Hide'}
               </Text>
             </TouchableOpacity>
+
+            {onEditMetadata && (
+              <TouchableOpacity style={styles.actionButton} onPress={onEditMetadata}>
+                <Ionicons
+                  name="create-outline"
+                  size={24}
+                  color={COLORS.text}
+                />
+                <Text style={styles.actionText}>Edit Info</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </ScrollView>
       </View>

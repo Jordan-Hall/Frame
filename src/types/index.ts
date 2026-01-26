@@ -290,6 +290,8 @@ export type RootStackParamList = {
   Memories: undefined;
   Notifications: undefined;
   ActivityFeed: undefined;
+  ThemeCustomization: undefined;
+  EditMetadata: { mediaId: string; albumId: string };
 };
 
 export type MainTabParamList = {
