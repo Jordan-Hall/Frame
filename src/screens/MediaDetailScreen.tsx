@@ -16,7 +16,6 @@ import {
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { Video, ResizeMode } from 'expo-av';
 import {
   GestureHandlerRootView,
   PinchGestureHandler,
@@ -29,6 +28,7 @@ import { RootStackParamList, MediaItem } from '../types';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
 import { useTVDetection } from '../hooks/useTVDetection';
 import { TVFocusable } from '../components';
+import { Video, ResizeMode, VideoRef } from '../components/PlatformVideo';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type MediaDetailRouteProp = RouteProp<RootStackParamList, 'MediaDetail'>;
@@ -68,7 +68,7 @@ export function MediaDetailScreen() {
   );
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
 
-  const videoRef = useRef<Video>(null);
+  const videoRef = useRef<VideoRef>(null);
   const controlsOpacity = useRef(new Animated.Value(1)).current;
   const scale = useRef(new Animated.Value(1)).current;
   const translateX = useRef(new Animated.Value(0)).current;

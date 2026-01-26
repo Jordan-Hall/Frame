@@ -1,13 +1,24 @@
 import { useCallback, useEffect } from 'react';
-import {
-  useCastState,
-  useCastSession,
-  useRemoteMediaClient,
-  CastState,
-  CastSession,
-} from 'react-native-google-cast';
+import { Platform } from 'react-native';
 import { MediaItem } from '../types';
-import { chromecastService, buildPhotoMediaInfo, isChromecastSupported } from '../services/chromecastService';
+
+// Conditionally import google-cast only on native platforms
+let useCastState: any, useCastSession: any, useRemoteMediaClient: any, CastState: any, CastSession: any;
+let chromecastService: any, buildPhotoMediaInfo: any, isChromecastSupported: any;
+
+if (Platform.OS !== 'web') {
+  const googleCast = require('react-native-google-cast');
+  useCastState = googleCast.useCastState;
+  useCastSession = googleCast.useCastSession;
+  useRemoteMediaClient = googleCast.useRemoteMediaClient;
+  CastState = googleCast.CastState;
+  CastSession = googleCast.CastSession;
+
+  const chromecastModule = require('../services/chromecastService');
+  chromecastService = chromecastModule.chromecastService;
+  buildPhotoMediaInfo = chromecastModule.buildPhotoMediaInfo;
+  isChromecastSupported = chromecastModule.isChromecastSupported;
+}
 
 interface UseChromecastReturn {
   isAvailable: boolean;
@@ -25,6 +36,24 @@ interface UseChromecastReturn {
 }
 
 export function useChromecast(): UseChromecastReturn {
+  // On web, return stub values since Chromecast is not supported
+  if (Platform.OS === 'web') {
+    return {
+      isAvailable: false,
+      isConnected: false,
+      deviceName: null,
+      castState: null,
+      showCastDialog: async () => {},
+      showExpandedControls: async () => {},
+      castPhoto: async () => {},
+      castSlideshow: async () => {},
+      stopCasting: async () => {},
+      endSession: async () => {},
+      nextPhoto: async () => {},
+      previousPhoto: async () => {},
+    };
+  }
+
   // Use the library's built-in hooks
   const castState = useCastState();
   const castSession = useCastSession();

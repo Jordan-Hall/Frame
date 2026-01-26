@@ -1,6 +1,11 @@
 import { Platform } from 'react-native';
-import { CastContext } from 'react-native-google-cast';
 import { MediaItem } from '../types';
+
+// Conditionally import CastContext only on native platforms
+let CastContext: any;
+if (Platform.OS !== 'web') {
+  CastContext = require('react-native-google-cast').CastContext;
+}
 
 // Cast receiver app ID - using default media receiver for development
 const DEFAULT_RECEIVER_APP_ID = 'CC1AD845';
@@ -53,6 +58,7 @@ class ChromecastService {
   }
 
   async showCastDialog(): Promise<void> {
+    if (Platform.OS === 'web' || !CastContext) return;
     try {
       await CastContext.showCastDialog();
     } catch (error) {
@@ -61,6 +67,7 @@ class ChromecastService {
   }
 
   async showExpandedControls(): Promise<void> {
+    if (Platform.OS === 'web' || !CastContext) return;
     try {
       await CastContext.showExpandedControls();
     } catch (error) {

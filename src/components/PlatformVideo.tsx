@@ -1,0 +1,102 @@
+import React, { useRef, useEffect, forwardRef, useImperativeHandle, useState } from 'react';
+import { Platform, View } from 'react-native';
+import { VideoView, useVideoPlayer } from 'expo-video';
+
+export const ResizeMode = {
+  CONTAIN: 'contain' as const,
+  COVER: 'cover' as const,
+  STRETCH: 'stretch' as const,
+};
+
+interface VideoProps {
+  source: { uri: string };
+  style?: any;
+  resizeMode?: 'contain' | 'cover' | 'stretch';
+  shouldPlay?: boolean;
+  isLooping?: boolean;
+  isMuted?: boolean;
+  onPlaybackStatusUpdate?: (status: any) => void;
+}
+
+export interface VideoRef {
+  playAsync: () => Promise<void>;
+  pauseAsync: () => Promise<void>;
+}
+
+export const Video = forwardRef<VideoRef, VideoProps>(
+  (
+    {
+      source,
+      style,
+      resizeMode = 'contain',
+      shouldPlay = false,
+      isLooping = false,
+      isMuted = false,
+      onPlaybackStatusUpdate,
+    },
+    ref
+  ) => {
+    const player = useVideoPlayer(source.uri, (player) => {
+      player.loop = isLooping;
+      player.muted = isMuted;
+      if (shouldPlay) {
+        player.play();
+      }
+    });
+
+    const [isPlaying, setIsPlaying] = useState(false);
+
+    useImperativeHandle(ref, () => ({
+      playAsync: async () => {
+        player.play();
+      },
+      pauseAsync: async () => {
+        player.pause();
+      },
+    }));
+
+    useEffect(() => {
+      if (shouldPlay) {
+        player.play();
+      } else {
+        player.pause();
+      }
+    }, [shouldPlay, player]);
+
+    useEffect(() => {
+      player.loop = isLooping;
+    }, [isLooping, player]);
+
+    useEffect(() => {
+      player.muted = isMuted;
+    }, [isMuted, player]);
+
+    useEffect(() => {
+      if (!onPlaybackStatusUpdate) return;
+
+      const interval = setInterval(() => {
+        const status = {
+          isLoaded: true,
+          isPlaying: player.playing,
+          didJustFinish: player.status === 'idle' && player.currentTime >= player.duration - 0.1,
+        };
+        onPlaybackStatusUpdate(status);
+        setIsPlaying(player.playing);
+      }, 100);
+
+      return () => clearInterval(interval);
+    }, [player, onPlaybackStatusUpdate]);
+
+    return (
+      <VideoView
+        player={player}
+        style={style}
+        contentFit={resizeMode}
+        allowsFullscreen
+        allowsPictureInPicture
+      />
+    );
+  }
+);
+
+Video.displayName = 'PlatformVideo';

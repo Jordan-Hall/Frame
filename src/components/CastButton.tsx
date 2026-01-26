@@ -5,11 +5,16 @@ import {
   Text,
   StyleSheet,
   ViewStyle,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { CastButton as GoogleCastButton } from 'react-native-google-cast';
 import { useChromecast } from '../hooks/useChromecast';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
+
+// Only import GoogleCastButton on native platforms
+const GoogleCastButton = Platform.OS !== 'web'
+  ? require('react-native-google-cast').CastButton
+  : null;
 
 interface CastButtonProps {
   style?: ViewStyle;
@@ -35,9 +40,13 @@ export function CastButton({
 
   return (
     <View style={[styles.container, style]}>
-      <GoogleCastButton
-        style={{ width: iconSize + 8, height: iconSize + 8, tintColor }}
-      />
+      {Platform.OS !== 'web' && GoogleCastButton ? (
+        <GoogleCastButton
+          style={{ width: iconSize + 8, height: iconSize + 8, tintColor }}
+        />
+      ) : (
+        <Ionicons name="tv-outline" size={iconSize} color={tintColor} />
+      )}
       {isConnected && (
         <View style={styles.connectedDot} />
       )}

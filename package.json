@@ -33,8 +33,9 @@
     "expo-network": "~55.0.1",
     "expo-secure-store": "~55.0.1",
     "expo-status-bar": "~55.0.1",
+    "expo-video": "^3.0.15",
     "expo-video-thumbnails": "~55.0.1",
-    "react": "19.2.0",
+    "react": "19.2.3",
     "react-native": "0.83.1",
     "react-native-gesture-handler": "~2.30.0",
     "react-native-google-cast": "^4.9.1",
@@ -43,6 +44,7 @@
     "react-native-safe-area-context": "^5.6.2",
     "react-native-screens": "~4.20.0",
     "react-native-svg": "15.15.1",
+    "react-native-web": "^0.21.0",
     "uuid": "^13.0.0",
     "zustand": "^5.0.10"
   },

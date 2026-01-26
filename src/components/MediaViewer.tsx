@@ -6,10 +6,11 @@ import {
   Dimensions,
   Animated,
   TouchableWithoutFeedback,
+  Platform,
 } from 'react-native';
-import { Video, ResizeMode, AVPlaybackStatus } from 'expo-av';
 import { MediaItem, SlideshowSettings, PhotoFitMode } from '../types';
 import { COLORS } from '../constants';
+import { Video, ResizeMode, VideoRef } from './PlatformVideo';
 
 interface MediaViewerProps {
   currentMedia: MediaItem | null;
@@ -35,7 +36,7 @@ export function MediaViewer({
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const kenBurnsAnim = useRef(new Animated.Value(0)).current;
 
-  const videoRef = useRef<Video>(null);
+  const videoRef = useRef<VideoRef>(null);
   const [displayedMedia, setDisplayedMedia] = useState<MediaItem | null>(currentMedia);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
 
@@ -177,7 +178,7 @@ export function MediaViewer({
     };
   };
 
-  const getResizeMode = (): ResizeMode => {
+  const getResizeMode = (): any => {
     switch (settings.photoFit) {
       case 'cover':
         return ResizeMode.COVER;
@@ -190,7 +191,7 @@ export function MediaViewer({
     }
   };
 
-  const handleVideoStatus = (status: AVPlaybackStatus) => {
+  const handleVideoStatus = (status: any) => {
     if (status.isLoaded) {
       setIsVideoPlaying(status.isPlaying);
       if (status.didJustFinish && !settings.videoLoop) {
