@@ -1,3 +1,6 @@
+// Polyfill crypto.getRandomValues for uuid support
+import './src/utils/crypto-polyfill';
+
 import { registerRootComponent } from 'expo';
 
 import App from './App';

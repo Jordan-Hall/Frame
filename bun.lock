@@ -12,6 +12,7 @@
         "@react-navigation/native-stack": "^7.10.1",
         "expo": "55.0.0-preview.5",
         "expo-av": "^16.0.8",
+        "expo-camera": "~55.0.1",
         "expo-constants": "~55.0.1",
         "expo-crypto": "~55.0.1",
         "expo-device": "~55.0.1",
@@ -23,7 +24,7 @@
         "expo-network": "~55.0.1",
         "expo-secure-store": "~55.0.1",
         "expo-status-bar": "~55.0.1",
-        "expo-video": "^3.0.15",
+        "expo-video": "~55.0.1",
         "expo-video-thumbnails": "~55.0.1",
         "react": "19.2.3",
         "react-native": "0.83.1",
@@ -677,6 +678,8 @@
 
     "expo-av": ["expo-av@16.0.8", "", { "peerDependencies": { "expo": "*", "react": "*", "react-native": "*", "react-native-web": "*" }, "optionalPeers": ["react-native-web"] }, "sha512-cmVPftGR/ca7XBgs7R6ky36lF3OC0/MM/lpgX/yXqfv0jASTsh7AYX9JxHCwFmF+Z6JEB1vne9FDx4GiLcGreQ=="],
 
+    "expo-camera": ["expo-camera@55.0.1", "", { "dependencies": { "invariant": "^2.2.4" }, "peerDependencies": { "expo": "*", "react": "*", "react-native": "*", "react-native-web": "*" }, "optionalPeers": ["react-native-web"] }, "sha512-cy6vM372Q67OvXPQo40DPX4+gBRtUI+FE51Kcnc//B7/F5/kjZSnNYgztJdujsCYVwHF6mm4J4E8dCQl0JVsCQ=="],
+
     "expo-constants": ["expo-constants@55.0.1", "", { "dependencies": { "@expo/config": "~55.0.1", "@expo/env": "~2.0.10" }, "peerDependencies": { "expo": "*", "react-native": "*" } }, "sha512-99WI5WVza8kAyBvh7aE0rJBmGKMTB4Iw6lfLrVRt7TUeKrvl6j16IlJpUoaK9N6k0O96/3/E6Inl4gHq6gxwxA=="],
 
     "expo-crypto": ["expo-crypto@55.0.1", "", { "peerDependencies": { "expo": "*" } }, "sha512-gjsRECzSwtxf8gxeyjpuTB4uKFmzDR0vlLUC3KEd4ivVUgGD862cVGcBgN2Sxe0UOb5KgXCwGI8MnJf0H9m6+A=="],
@@ -715,7 +718,7 @@
 
     "expo-status-bar": ["expo-status-bar@55.0.1", "", { "dependencies": { "react-native-is-edge-to-edge": "^1.2.1" }, "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-oOp49Beq/zAMdgATvmUBqi0FILGmmqsdy+/pgLoxQCTtJqGB6XhUOeglMmIi/V7hmwt4exfiiY5u91qiS6b2/Q=="],
 
-    "expo-video": ["expo-video@3.0.15", "", { "peerDependencies": { "expo": "*", "react": "*", "react-native": "*" } }, "sha512-KmxHVCtOBb1fnxXL6DpgLbEe7Qlv/vHNGTLfz0u/eY8fBC9s5cncD2BhPunEffrGvNMftBzYMYDaO86x+IYpnA=="],
+    "expo-video": ["expo-video@55.0.1", "", { "peerDependencies": { "expo": "*", "react": "*", "react-native": "*" } }, "sha512-KKrMuZEBM9Psx+3SffF0hp+OIi/eO4hWEIGkei+D0VtdGK1BE55v19f/ZPsdocOkpqYR2fo9dkYS6DAOIT51xQ=="],
 
     "expo-video-thumbnails": ["expo-video-thumbnails@55.0.1", "", { "peerDependencies": { "expo": "*" } }, "sha512-lYMyDRa7s/ciRLXyFjOfCcb92aiku2ZuB61BAMxErxiqtdhiwYHzx2qPD1UtL2NLG1nazy/aXioZCgPMMDPTWg=="],
 

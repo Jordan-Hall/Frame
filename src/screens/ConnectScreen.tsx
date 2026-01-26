@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
 import { RootStackParamList } from '../types';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS, SERVER_PORT } from '../constants';
-import { Card, Button, ConnectionQRCode, SettingsItem } from '../components';
+import { Card, Button, ConnectionQRCode, SettingsItem, QRScanner } from '../components';
 import { getDeviceInfo, checkNetworkConnectivity, getConnectionUrl } from '../utils/network';
 import { initializeP2PService, registerPeer, removePeer } from '../services';
 
@@ -32,6 +32,7 @@ export function ConnectScreen() {
     ipAddress: string | null;
   }>({ isConnected: false, isWifi: false, ipAddress: null });
   const [manualAddress, setManualAddress] = useState('');
+  const [showScanner, setShowScanner] = useState(false);
 
   const loadDeviceInfo = async () => {
     setIsLoading(true);
@@ -59,21 +60,39 @@ export function ConnectScreen() {
     loadDeviceInfo();
   }, []);
 
-  const handleConnectManually = async () => {
-    if (!manualAddress.trim()) {
-      Alert.alert('Error', 'Please enter a valid address');
-      return;
-    }
+  const handleQRScan = async (data: string) => {
+    setShowScanner(false);
 
-    // Parse the address (could be IP:port or just IP)
-    let address = manualAddress.trim();
-    let port = SERVER_PORT;
-    if (address.includes(':')) {
-      const parts = address.split(':');
-      address = parts[0];
-      port = parseInt(parts[1], 10) || SERVER_PORT;
-    }
+    try {
+      // Parse the QR code JSON data
+      const qrData = JSON.parse(data);
 
+      if (qrData.type !== 'frame-connect' || !qrData.ip || !qrData.port) {
+        Alert.alert('Invalid QR Code', 'This QR code is not a valid Frame connection code.');
+        return;
+      }
+
+      // Auto-fill the connection details
+      setManualAddress(`${qrData.ip}:${qrData.port}`);
+
+      // Ask user if they want to connect immediately
+      Alert.alert(
+        'Connect to Frame?',
+        `Connect to "${qrData.name}" at ${qrData.ip}:${qrData.port}?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Connect',
+            onPress: () => handleConnectToAddress(qrData.ip, qrData.port, qrData.name),
+          },
+        ]
+      );
+    } catch (error) {
+      Alert.alert('Error', 'Failed to parse QR code. Please try scanning again or enter the address manually.');
+    }
+  };
+
+  const handleConnectToAddress = async (address: string, port: number, deviceName?: string) => {
     setIsLoading(true);
     try {
       // Initialize P2P service if not already
@@ -89,7 +108,7 @@ export function ConnectScreen() {
         localIp: address,
         port,
         deviceId: `manual-${Date.now()}`,
-        deviceName: `Frame at ${address}`,
+        deviceName: deviceName || `Frame at ${address}`,
         publicKey: '', // Would be exchanged during handshake
       });
 
@@ -104,6 +123,24 @@ export function ConnectScreen() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleConnectManually = async () => {
+    if (!manualAddress.trim()) {
+      Alert.alert('Error', 'Please enter a valid address');
+      return;
+    }
+
+    // Parse the address (could be IP:port or just IP)
+    let address = manualAddress.trim();
+    let port = SERVER_PORT;
+    if (address.includes(':')) {
+      const parts = address.split(':');
+      address = parts[0];
+      port = parseInt(parts[1], 10) || SERVER_PORT;
+    }
+
+    await handleConnectToAddress(address, port);
   };
 
   const connectionUrl = deviceInfo?.ipAddress
@@ -183,28 +220,51 @@ export function ConnectScreen() {
 
       {/* Manual Connection for Controller Mode */}
       {appMode === 'controller' && (
-        <Card style={styles.manualCard}>
-          <Text style={styles.cardTitle}>Connect to Frame</Text>
-          <Text style={styles.cardDescription}>
-            Enter the IP address of the Frame device you want to connect to
-          </Text>
-          <TextInput
-            style={styles.input}
-            value={manualAddress}
-            onChangeText={setManualAddress}
-            placeholder="192.168.1.100:8765"
-            placeholderTextColor={COLORS.textMuted}
-            keyboardType="numbers-and-punctuation"
-            autoCapitalize="none"
-            autoCorrect={false}
+        <>
+          <Card style={styles.manualCard}>
+            <Text style={styles.cardTitle}>Connect to Frame</Text>
+            <Text style={styles.cardDescription}>
+              Scan a QR code or enter the IP address manually
+            </Text>
+
+            <Button
+              title="Scan QR Code"
+              onPress={() => setShowScanner(true)}
+              variant="secondary"
+              icon={<Ionicons name="qr-code-outline" size={20} color={COLORS.text} />}
+              style={styles.scanButton}
+            />
+
+            <View style={styles.divider}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>OR</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
+            <TextInput
+              style={styles.input}
+              value={manualAddress}
+              onChangeText={setManualAddress}
+              placeholder="192.168.1.100:8765"
+              placeholderTextColor={COLORS.textMuted}
+              keyboardType="numbers-and-punctuation"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <Button
+              title="Connect"
+              onPress={handleConnectManually}
+              variant="primary"
+              disabled={!manualAddress.trim()}
+            />
+          </Card>
+
+          <QRScanner
+            visible={showScanner}
+            onClose={() => setShowScanner(false)}
+            onScan={handleQRScan}
           />
-          <Button
-            title="Connect"
-            onPress={handleConnectManually}
-            variant="primary"
-            disabled={!manualAddress.trim()}
-          />
-        </Card>
+        </>
       )}
 
       {/* Connected Devices */}
@@ -319,6 +379,24 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.sm,
     color: COLORS.textSecondary,
     marginBottom: SPACING.md,
+  },
+  scanButton: {
+    marginBottom: SPACING.md,
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: SPACING.md,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: COLORS.border,
+  },
+  dividerText: {
+    marginHorizontal: SPACING.sm,
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textSecondary,
   },
   input: {
     backgroundColor: COLORS.backgroundSecondary,

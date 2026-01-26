@@ -5,6 +5,7 @@ export { PhotoGrid } from './PhotoGrid';
 export { SlideshowViewer } from './SlideshowViewer';
 export { ConnectionQRCode } from './ConnectionQRCode';
 export { ConnectionRequest } from './ConnectionRequest';
+export { QRScanner } from './QRScanner';
 export { Header } from './Header';
 export { SettingsItem } from './SettingsItem';
 export { EmptyState } from './EmptyState';

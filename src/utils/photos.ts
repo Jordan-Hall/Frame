@@ -5,8 +5,14 @@ import { v4 as uuidv4 } from 'uuid';
 import { MediaItem, Photo, MediaType } from '../types';
 
 export async function requestMediaPermissions(): Promise<boolean> {
-  const { status } = await MediaLibrary.requestPermissionsAsync();
-  return status === 'granted';
+  try {
+    const { status } = await MediaLibrary.requestPermissionsAsync();
+    return status === 'granted';
+  } catch (error) {
+    console.warn('Media library permissions not available:', error);
+    // This can happen in Expo Go on Android due to permission restrictions
+    return false;
+  }
 }
 
 export async function pickMedia(): Promise<MediaItem[]> {
@@ -88,7 +94,10 @@ export async function pickImages(): Promise<Photo[]> {
 export async function getMediaFromLibrary(limit: number = 50): Promise<MediaItem[]> {
   const hasPermission = await requestMediaPermissions();
   if (!hasPermission) {
-    throw new Error('Media library permission not granted');
+    const errorMessage = 'Media library access not available. ' +
+      'If using Expo Go on Android, create a development build to access full media library functionality. ' +
+      'See: https://docs.expo.dev/develop/development-builds/create-a-build';
+    throw new Error(errorMessage);
   }
 
   const { assets } = await MediaLibrary.getAssetsAsync({
@@ -138,7 +147,10 @@ export async function getMediaFromLibrary(limit: number = 50): Promise<MediaItem
 export async function getPhotosFromLibrary(limit: number = 50): Promise<Photo[]> {
   const hasPermission = await requestMediaPermissions();
   if (!hasPermission) {
-    throw new Error('Media library permission not granted');
+    const errorMessage = 'Media library access not available. ' +
+      'If using Expo Go on Android, create a development build to access full media library functionality. ' +
+      'See: https://docs.expo.dev/develop/development-builds/create-a-build';
+    throw new Error(errorMessage);
   }
 
   const { assets } = await MediaLibrary.getAssetsAsync({

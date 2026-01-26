@@ -191,6 +191,35 @@ export const DEFAULT_SLIDESHOW_SETTINGS = {
 npm test
 ```
 
+### Development Builds
+
+**Important**: Due to Android permission changes, Expo Go has limited media library access on Android. To test full functionality:
+
+1. **Create a development build**:
+```bash
+npx expo install expo-dev-client
+eas build --profile development --platform android
+```
+
+2. **Or use EAS Build for preview**:
+```bash
+eas build --profile preview --platform android
+```
+
+3. **Install the APK** on your device and use it instead of Expo Go
+
+**What requires a development build:**
+- Full media library access on Android
+- Media library browsing and permissions
+- Background tasks and notifications
+- Native module functionality
+
+**What works in Expo Go:**
+- Basic UI and navigation
+- Slideshow with manually selected photos
+- Settings and configuration
+- Web version (limited features)
+
 ### Building for Production
 ```bash
 npx expo build:android
@@ -198,8 +227,37 @@ npx expo build:android
 
 ### EAS Build
 ```bash
-npx eas build --platform android
+# Preview build (for testing)
+eas build --platform android --profile preview
+
+# Production build
+eas build --platform android --profile production
 ```
+
+## Troubleshooting
+
+### "crypto.getRandomValues() not supported" Error
+This has been fixed with a polyfill in `src/utils/crypto-polyfill.ts`. If you still see this error:
+- Ensure `expo-crypto` is installed: `npm install expo-crypto`
+- Clear Metro bundler cache: `npx expo start --clear`
+
+### "Media library permission not granted" on Android
+- **If using Expo Go**: This is expected on Android. Create a development build instead.
+- **If using development build**: Go to device Settings → Apps → Frame → Permissions and enable Media/Photos access.
+
+### Video playback not working
+- The app uses `expo-video` which requires SDK 55+
+- On web, ensure your browser supports the video codec
+- Videos require proper file permissions
+
+### App crashes on TV
+- Ensure you're using the correct build profile for TV (`preview_tv` or `production_tv`)
+- Check that all required TV libraries are included in the build
+
+### Settings not persisting
+- Check AsyncStorage permissions
+- Look for errors in the console related to storage
+- Try clearing app data and restarting
 
 ## Contributing
 
