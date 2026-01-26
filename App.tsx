@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppNavigator } from './src/navigation';
 import { useAppStore } from './src/store/useAppStore';
 import { ThemeProvider } from './src/contexts/ThemeContext';
+import { initializeMediaStorage } from './src/services/mediaStorageService';
 import { COLORS } from './src/constants';
 
 function AppContent() {
@@ -15,6 +16,9 @@ function AppContent() {
   useEffect(() => {
     const initialize = async () => {
       try {
+        // Initialize media storage directories
+        await initializeMediaStorage();
+        // Load app data from storage
         await loadFromStorage();
       } catch (error) {
         console.error('Failed to initialize app:', error);

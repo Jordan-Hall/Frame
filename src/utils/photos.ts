@@ -3,6 +3,7 @@ import * as MediaLibrary from 'expo-media-library';
 import * as VideoThumbnails from 'expo-video-thumbnails';
 import { v4 as uuidv4 } from 'uuid';
 import { MediaItem, Photo, MediaType } from '../types';
+import { copyMediaToStorage, copyThumbnailToStorage, isPermanentUri } from '../services/mediaStorageService';
 
 export async function requestMediaPermissions(): Promise<boolean> {
   try {
@@ -30,29 +31,44 @@ export async function pickMedia(): Promise<MediaItem[]> {
   const mediaItems: MediaItem[] = await Promise.all(
     result.assets.map(async (asset) => {
       const isVideo = asset.type === 'video';
+      const mediaId = uuidv4();
       let thumbnailUri: string | undefined;
+      let permanentUri: string;
+      let permanentThumbnailUri: string | undefined;
 
-      // Generate thumbnail for videos
-      if (isVideo) {
-        try {
-          const thumbnail = await VideoThumbnails.getThumbnailAsync(asset.uri, {
-            time: 1000, // 1 second into the video
-          });
-          thumbnailUri = thumbnail.uri;
-        } catch (e) {
-          console.error('Failed to generate video thumbnail:', e);
+      try {
+        // Copy media file to permanent storage
+        permanentUri = await copyMediaToStorage(asset.uri, mediaId);
+
+        // Generate and copy thumbnail for videos
+        if (isVideo) {
+          try {
+            const thumbnail = await VideoThumbnails.getThumbnailAsync(asset.uri, {
+              time: 1000, // 1 second into the video
+            });
+            thumbnailUri = thumbnail.uri;
+            // Copy thumbnail to permanent storage
+            permanentThumbnailUri = await copyThumbnailToStorage(thumbnailUri, mediaId);
+          } catch (e) {
+            console.error('Failed to generate video thumbnail:', e);
+          }
         }
+      } catch (error) {
+        console.error('Failed to copy media to permanent storage:', error);
+        // Fallback to original URI if copy fails
+        permanentUri = asset.uri;
+        permanentThumbnailUri = thumbnailUri;
       }
 
       return {
-        id: uuidv4(),
-        uri: asset.uri,
+        id: mediaId,
+        uri: permanentUri,
         filename: asset.fileName || `media_${Date.now()}`,
         type: (isVideo ? 'video' : 'photo') as MediaType,
         width: asset.width,
         height: asset.height,
         duration: asset.duration ? asset.duration * 1000 : undefined, // Convert to ms
-        thumbnailUri,
+        thumbnailUri: permanentThumbnailUri,
         createdAt: Date.now(),
         isHidden: false,
         isFavorite: false,

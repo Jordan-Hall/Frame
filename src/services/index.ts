@@ -18,6 +18,18 @@ export {
 
 export { weatherService } from './weatherService';
 
+// Media Storage
+export {
+  initializeMediaStorage,
+  copyMediaToStorage,
+  copyThumbnailToStorage,
+  deleteMediaFile,
+  deleteMedia,
+  getStorageUsed,
+  clearAllMedia,
+  isPermanentUri,
+} from './mediaStorageService';
+
 // Privacy & Security Services
 export {
   generateSalt,
