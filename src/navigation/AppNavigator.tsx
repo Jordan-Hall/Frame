@@ -42,6 +42,8 @@ import {
   ConnectionHistoryScreen,
   StorageScreen,
   MemoriesScreen,
+  NotificationsScreen,
+  ActivityFeedScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -185,6 +187,8 @@ export function AppNavigator() {
         <Stack.Screen name="ConnectionHistory" component={ConnectionHistoryScreen} />
         <Stack.Screen name="Storage" component={StorageScreen} />
         <Stack.Screen name="Memories" component={MemoriesScreen} />
+        <Stack.Screen name="Notifications" component={NotificationsScreen} />
+        <Stack.Screen name="ActivityFeed" component={ActivityFeedScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

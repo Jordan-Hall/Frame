@@ -295,6 +295,20 @@ export function SettingsScreen() {
           <Text style={styles.sectionTitle}>Insights</Text>
           <Card padding="none">
             <SettingsItem
+              label="Notifications"
+              description="View your notifications"
+              icon="notifications-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('Notifications')}
+            />
+            <SettingsItem
+              label="Activity Feed"
+              description="See recent activity"
+              icon="pulse-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('ActivityFeed')}
+            />
+            <SettingsItem
               label="Statistics"
               description="View your library statistics"
               icon="stats-chart-outline"

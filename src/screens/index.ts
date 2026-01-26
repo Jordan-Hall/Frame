@@ -30,3 +30,5 @@ export { PhotoEditScreen } from './PhotoEditScreen';
 export { ConnectionHistoryScreen } from './ConnectionHistoryScreen';
 export { StorageScreen } from './StorageScreen';
 export { MemoriesScreen } from './MemoriesScreen';
+export { NotificationsScreen } from './NotificationsScreen';
+export { ActivityFeedScreen } from './ActivityFeedScreen';
