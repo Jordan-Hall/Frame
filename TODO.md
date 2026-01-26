@@ -6,9 +6,9 @@
 - [x] Fix connection approval notifications (popup when someone tries to connect)
 - [x] Integrate Enter Invite Code screen into navigation
 - [x] Add "Enter Code" button in ConnectScreen
-- [ ] QR code + invite code requirement for pairing
+- [x] QR code + invite code requirement for pairing
 - [ ] Test end-to-end pairing flow
-- [ ] Connection status indicators
+- [x] Connection status indicators
 
 ### Android UI
 - [x] Fix tab bar positioning above Android navigation buttons
@@ -35,7 +35,7 @@
 - [x] Trash view screen
 - [x] Restore from trash UI
 - [x] Empty trash manually
-- [ ] Bulk select and move to trash
+- [x] Bulk select and move to trash (bulk hide photos + album-level trash)
 
 ### Photo Management
 - [x] Hide selected photos
@@ -239,6 +239,10 @@
 - Connection history screen
 - Storage analytics with detailed breakdown
 - Memories/flashback feature (on this day)
+- Notifications center with unread tracking
+- Activity feed with event timeline
+- Connection status indicators
+- QR code + invite code pairing validation
 
 ### In Progress (🚧)
 - QR + invite code validation
@@ -284,10 +288,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 40
+**Completed**: 44
 **In Progress**: 0
-**Planned**: 60+
+**Planned**: 56+
 
-**Completion Rate**: ~40%
+**Completion Rate**: ~44%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 3-5 weeks
