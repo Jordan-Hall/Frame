@@ -8,7 +8,7 @@ import {
   Alert,
   ScrollView,
   Platform,
-} from 'react';
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import QRCode from 'react-native-qrcode-svg';
@@ -124,7 +124,7 @@ export function WebUploadScreen() {
       }));
 
       mediaItems.forEach(item => {
-        addMediaToAlbum(targetAlbum.id, item);
+        addMediaToAlbum(targetAlbum.id, [item]);
       });
 
       console.log(`Received ${photos.length} photos via web upload`);

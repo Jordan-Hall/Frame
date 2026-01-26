@@ -1,4 +1,4 @@
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 
 const MEDIA_DIRECTORY = `${FileSystem.documentDirectory}media/`;
@@ -8,6 +8,12 @@ const THUMBNAILS_DIRECTORY = `${FileSystem.documentDirectory}thumbnails/`;
  * Initialize media storage directories
  */
 export async function initializeMediaStorage(): Promise<void> {
+  // Skip file system initialization on web platform
+  if (Platform.OS === 'web') {
+    console.log('Web platform: Using browser storage instead of file system');
+    return;
+  }
+
   try {
     // Create media directory if it doesn't exist
     const mediaInfo = await FileSystem.getInfoAsync(MEDIA_DIRECTORY);
@@ -33,6 +39,11 @@ export async function initializeMediaStorage(): Promise<void> {
  * @returns Permanent URI in app's document directory
  */
 export async function copyMediaToStorage(sourceUri: string, mediaId: string): Promise<string> {
+  // On web, just return the source URI (blob URLs or data URLs work directly)
+  if (Platform.OS === 'web') {
+    return sourceUri;
+  }
+
   try {
     // Extract file extension from source URI
     const extension = sourceUri.split('.').pop()?.split('?')[0] || 'jpg';
@@ -66,6 +77,11 @@ export async function copyMediaToStorage(sourceUri: string, mediaId: string): Pr
  * @returns Permanent thumbnail URI
  */
 export async function copyThumbnailToStorage(sourceUri: string, mediaId: string): Promise<string> {
+  // On web, just return the source URI
+  if (Platform.OS === 'web') {
+    return sourceUri;
+  }
+
   try {
     const extension = sourceUri.split('.').pop()?.split('?')[0] || 'jpg';
     const filename = `${mediaId}_thumb.${extension}`;
@@ -96,6 +112,14 @@ export async function copyThumbnailToStorage(sourceUri: string, mediaId: string)
  * @param uri - URI of the file to delete
  */
 export async function deleteMediaFile(uri: string): Promise<void> {
+  // On web, blob URLs don't need deletion (garbage collected)
+  if (Platform.OS === 'web') {
+    if (uri.startsWith('blob:')) {
+      URL.revokeObjectURL(uri);
+    }
+    return;
+  }
+
   try {
     const info = await FileSystem.getInfoAsync(uri);
     if (info.exists) {
@@ -132,6 +156,11 @@ export async function deleteMedia(mediaId: string): Promise<void> {
  * @returns Size in bytes
  */
 export async function getStorageUsed(): Promise<number> {
+  // On web, storage calculation is not applicable (uses browser storage)
+  if (Platform.OS === 'web') {
+    return 0;
+  }
+
   try {
     let totalSize = 0;
 
@@ -164,6 +193,12 @@ export async function getStorageUsed(): Promise<number> {
  * Clear all media files (for testing or reset)
  */
 export async function clearAllMedia(): Promise<void> {
+  // On web, there's no file system to clear
+  if (Platform.OS === 'web') {
+    console.log('Web platform: No file system to clear');
+    return;
+  }
+
   try {
     await FileSystem.deleteAsync(MEDIA_DIRECTORY, { idempotent: true });
     await FileSystem.deleteAsync(THUMBNAILS_DIRECTORY, { idempotent: true });
@@ -180,5 +215,10 @@ export async function clearAllMedia(): Promise<void> {
  * @returns true if URI points to app's document directory
  */
 export function isPermanentUri(uri: string): boolean {
+  // On web, all URIs are considered permanent (blob URLs or data URLs)
+  if (Platform.OS === 'web') {
+    return true;
+  }
+
   return uri.startsWith(FileSystem.documentDirectory || '');
 }
