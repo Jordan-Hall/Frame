@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppNavigator } from './src/navigation';
 import { useAppStore } from './src/store/useAppStore';
+import { ThemeProvider } from './src/contexts/ThemeContext';
 import { COLORS } from './src/constants';
 
 function AppContent() {
@@ -41,8 +42,10 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.container}>
       <SafeAreaProvider>
-        <StatusBar style="light" />
-        <AppContent />
+        <ThemeProvider>
+          <StatusBar style="light" />
+          <AppContent />
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

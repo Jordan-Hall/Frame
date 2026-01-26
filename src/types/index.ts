@@ -123,12 +123,55 @@ export type PhotoFitMode = 'contain' | 'cover' | 'fill' | 'smart';
 export type CaptionPosition = 'top' | 'bottom' | 'hidden';
 export type OverlayPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
+// Theme
+export interface ThemeColors {
+  // Primary colors
+  primary: string;
+  primaryDark: string;
+  primaryLight: string;
+
+  // Background colors
+  background: string;
+  backgroundSecondary: string;
+  backgroundTertiary: string;
+  surface: string;
+
+  // Text colors
+  text: string;
+  textSecondary: string;
+  textMuted: string;
+
+  // Accent colors
+  accent: string;
+  accentSecondary: string;
+  success: string;
+  warning: string;
+  error: string;
+  heart: string;
+
+  // UI colors
+  border: string;
+  cardBackground: string;
+  overlay: string;
+  overlayLight: string;
+
+  // Avatar colors
+  avatarColors: string[];
+}
+
+export interface Theme {
+  id: string;
+  name: string;
+  colors: ThemeColors;
+}
+
 // Frame settings
 export interface FrameSettings {
   name: string;
   inviteCode: string;
   timezone: string;
   language: string;
+  themeId: string; // ID of selected theme preset
 
   // Display
   orientation: 'auto' | 'portrait' | 'landscape';

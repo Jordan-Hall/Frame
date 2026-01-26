@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -16,26 +16,26 @@ import { RootStackParamList } from '../types';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
 import { Header, Button, TVFocusable } from '../components';
 import { useTVDetection } from '../hooks/useTVDetection';
+import { useTheme } from '../contexts/ThemeContext';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
-
-const THEME_COLORS = [
-  { name: 'Purple', primary: '#6C63FF', background: '#1a1a2e' },
-  { name: 'Blue', primary: '#3B82F6', background: '#0f172a' },
-  { name: 'Green', primary: '#10B981', background: '#14201e' },
-  { name: 'Orange', primary: '#F59E0B', background: '#1e1a14' },
-  { name: 'Pink', primary: '#EC4899', background: '#1e1419' },
-  { name: 'Teal', primary: '#14B8A6', background: '#141e1e' },
-];
 
 export function FrameProfileScreen() {
   const navigation = useNavigation<NavigationProp>();
   const { isTV } = useTVDetection();
   const { frameSettings, updateFrameSettings, deviceInfo } = useAppStore();
+  const { theme, setTheme, availableThemes } = useTheme();
 
   const [frameName, setFrameName] = useState(frameSettings.name || 'My Frame');
   const [isEditing, setIsEditing] = useState(false);
-  const [selectedTheme, setSelectedTheme] = useState(0);
+
+  // Sync local state with theme context on mount
+  useEffect(() => {
+    // If frameSettings has a themeId, make sure theme context matches
+    if (frameSettings.themeId && frameSettings.themeId !== theme.id) {
+      setTheme(frameSettings.themeId);
+    }
+  }, []);
 
   const handleSave = () => {
     updateFrameSettings({ name: frameName });
@@ -43,13 +43,11 @@ export function FrameProfileScreen() {
     Alert.alert('Saved', 'Frame profile updated successfully.');
   };
 
-  const handleThemeSelect = (index: number) => {
-    setSelectedTheme(index);
-    // Theme would need to be applied app-wide via context
-    Alert.alert(
-      'Theme Selected',
-      `${THEME_COLORS[index].name} theme selected. Full theme support coming soon!`
-    );
+  const handleThemeSelect = (themeId: string) => {
+    // Update theme context (applies immediately to all components)
+    setTheme(themeId);
+    // Save to store for persistence
+    updateFrameSettings({ themeId });
   };
 
   return (
@@ -142,36 +140,39 @@ export function FrameProfileScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Theme</Text>
           <View style={styles.themesGrid}>
-            {THEME_COLORS.map((theme, index) => (
-              <TVFocusable
-                key={theme.name}
-                onPress={() => handleThemeSelect(index)}
-                style={StyleSheet.flatten(selectedTheme === index ? [styles.themeOption, styles.themeOptionSelected] : [styles.themeOption])}
-              >
-                <View
-                  style={[
-                    styles.themePreview,
-                    { backgroundColor: theme.background },
-                  ]}
+            {availableThemes.map((themeOption) => {
+              const isSelected = themeOption.id === theme.id;
+              return (
+                <TVFocusable
+                  key={themeOption.id}
+                  onPress={() => handleThemeSelect(themeOption.id)}
+                  style={StyleSheet.flatten(isSelected ? [styles.themeOption, styles.themeOptionSelected] : [styles.themeOption])}
                 >
                   <View
                     style={[
-                      styles.themeAccent,
-                      { backgroundColor: theme.primary },
+                      styles.themePreview,
+                      { backgroundColor: themeOption.colors.background },
                     ]}
-                  />
-                </View>
-                <Text style={styles.themeName}>{theme.name}</Text>
-                {selectedTheme === index && (
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={16}
-                    color={COLORS.primary}
-                    style={styles.themeCheck}
-                  />
-                )}
-              </TVFocusable>
-            ))}
+                  >
+                    <View
+                      style={[
+                        styles.themeAccent,
+                        { backgroundColor: themeOption.colors.primary },
+                      ]}
+                    />
+                  </View>
+                  <Text style={styles.themeName}>{themeOption.name}</Text>
+                  {isSelected && (
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={16}
+                      color={COLORS.primary}
+                      style={styles.themeCheck}
+                    />
+                  )}
+                </TVFocusable>
+              );
+            })}
           </View>
         </View>
 
