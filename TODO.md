@@ -66,7 +66,7 @@
 - [ ] Face detection for auto-albums
 - [ ] Location-based albums
 - [ ] Date-based organization
-- [ ] Memory/flashback feature (on this day)
+- [x] Memory/flashback feature (on this day)
 - [ ] Photo collage mode
 - [ ] Animated transitions
 
@@ -238,6 +238,7 @@
 - Deep linking (frame:// and universal links)
 - Connection history screen
 - Storage analytics with detailed breakdown
+- Memories/flashback feature (on this day)
 
 ### In Progress (🚧)
 - QR + invite code validation
@@ -283,10 +284,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 39
+**Completed**: 40
 **In Progress**: 0
-**Planned**: 61+
+**Planned**: 60+
 
-**Completion Rate**: ~39%
+**Completion Rate**: ~40%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 3-5 weeks
