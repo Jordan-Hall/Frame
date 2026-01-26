@@ -47,6 +47,7 @@ interface AppState {
   addReaction: (albumId: string, mediaId: string, emoji: string, userId: string, userName: string) => void;
   removeReaction: (albumId: string, mediaId: string, reactionId: string) => void;
   updateCaption: (albumId: string, mediaId: string, caption: string) => void;
+  updatePhotoInAlbum: (albumId: string, mediaId: string, updates: Partial<MediaItem>) => void;
 
   // Connections
   connectedDevices: ConnectedDevice[];
@@ -389,6 +390,27 @@ export const useAppStore = create<AppState>((set, get) => ({
             photos: album.photos.map((photo) =>
               photo.id === mediaId
                 ? { ...photo, caption }
+                : photo
+            ),
+            updatedAt: Date.now(),
+          };
+        }
+        return album;
+      });
+      get().saveToStorage();
+      return { albums: newAlbums };
+    });
+  },
+
+  updatePhotoInAlbum: (albumId: string, mediaId: string, updates: Partial<MediaItem>) => {
+    set((state) => {
+      const newAlbums = state.albums.map((album) => {
+        if (album.id === albumId) {
+          return {
+            ...album,
+            photos: album.photos.map((photo) =>
+              photo.id === mediaId
+                ? { ...photo, ...updates }
                 : photo
             ),
             updatedAt: Date.now(),

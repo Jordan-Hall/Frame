@@ -27,6 +27,7 @@
     "expo-crypto": "~55.0.1",
     "expo-device": "~55.0.1",
     "expo-file-system": "~55.0.1",
+    "expo-image-manipulator": "^14.0.8",
     "expo-image-picker": "~55.0.1",
     "expo-local-authentication": "~55.0.1",
     "expo-location": "~55.0.2",

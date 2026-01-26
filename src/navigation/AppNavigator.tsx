@@ -38,6 +38,7 @@ import {
   SmartAlbumsScreen,
   BatchOperationsScreen,
   StatisticsScreen,
+  PhotoEditScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -177,6 +178,7 @@ export function AppNavigator() {
         <Stack.Screen name="SmartAlbums" component={SmartAlbumsScreen} />
         <Stack.Screen name="BatchOperations" component={BatchOperationsScreen} />
         <Stack.Screen name="Statistics" component={StatisticsScreen} />
+        <Stack.Screen name="PhotoEdit" component={PhotoEditScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

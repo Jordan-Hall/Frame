@@ -260,6 +260,7 @@ export type RootStackParamList = {
   CreateAlbum: undefined;
   EditAlbum: { albumId: string };
   MediaDetail: { mediaId: string; albumId: string };
+  PhotoEdit: { mediaId: string; albumId: string };
   Settings: undefined;
   FrameSettings: undefined;
   DisplaySettings: undefined;

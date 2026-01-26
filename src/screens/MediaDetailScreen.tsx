@@ -377,6 +377,16 @@ export function MediaDetailScreen() {
               <Text style={styles.actionText}>Favorite</Text>
             </TVFocusable>
 
+            {currentMedia.type === 'photo' && (
+              <TVFocusable
+                onPress={() => navigation.navigate('PhotoEdit', { mediaId: currentMedia.id, albumId })}
+                style={styles.actionButton}
+              >
+                <Ionicons name="create-outline" size={24} color={COLORS.text} />
+                <Text style={styles.actionText}>Edit</Text>
+              </TVFocusable>
+            )}
+
             <TVFocusable
               onPress={() => setShowReactions(true)}
               style={styles.actionButton}

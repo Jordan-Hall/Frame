@@ -205,7 +205,9 @@
 - Photo import and storage
 - Theme system (6 themes)
 - Trash system (30-day recovery)
-- Hide images
+- Trash management UI with restore
+- Hide images functionality
+- Hidden photos screen with unhide
 - Web upload server
 - P2P connections with E2E encryption
 - QR code pairing
@@ -223,6 +225,11 @@
 - Connection approval notifications
 - Enter invite code screen
 - Android tab bar with SafeAreaView
+- Photo search across all albums
+- Onboarding flow for new users
+- Smart albums (Favorites, Recent, Videos, Received)
+- Batch operations (favorite, hide, move, delete)
+- Statistics screen with insights
 
 ### In Progress (🚧)
 - QR + invite code validation
