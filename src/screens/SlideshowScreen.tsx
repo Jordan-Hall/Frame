@@ -352,10 +352,9 @@ export function SlideshowScreen() {
         </View>
       )}
 
-      {/* Controls Overlay */}
+      {/* Top Bar - Compact overlay at top */}
       {showControls && (
-        <View style={styles.controlsOverlay}>
-          {/* Top Bar */}
+        <View style={styles.topBarContainer}>
           <View style={styles.topBar}>
             <TouchableOpacity onPress={handleExit} style={styles.iconButton}>
               <Ionicons name="close" size={28} color={colors.text} />
@@ -391,6 +390,23 @@ export function SlideshowScreen() {
               ) : null}
             </View>
           </View>
+        </View>
+      )}
+
+      {/* Bottom Controls - Compact overlay at bottom */}
+      {showControls && (
+        <View style={styles.bottomControlsContainer}>
+          {/* Progress indicator */}
+          <View style={styles.progressContainer}>
+            <View style={styles.progressBackground}>
+              <View
+                style={[
+                  styles.progressBar,
+                  { width: `${((currentIndex + 1) / totalMedia) * 100}%` },
+                ]}
+              />
+            </View>
+          </View>
 
           {/* Bottom Controls */}
           <View style={styles.bottomBar}>
@@ -412,18 +428,6 @@ export function SlideshowScreen() {
             <TouchableOpacity onPress={handleNext} style={styles.controlButton}>
               <Ionicons name="play-forward" size={32} color={colors.text} />
             </TouchableOpacity>
-          </View>
-
-          {/* Progress indicator */}
-          <View style={styles.progressContainer}>
-            <View style={styles.progressBackground}>
-              <View
-                style={[
-                  styles.progressBar,
-                  { width: `${((currentIndex + 1) / totalMedia) * 100}%` },
-                ]}
-              />
-            </View>
           </View>
         </View>
       )}
@@ -466,17 +470,21 @@ const createStyles = (colors: any) => StyleSheet.create({
     right: 0,
     zIndex: 10,
   },
-  controlsOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    justifyContent: 'space-between',
+  topBarContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingTop: Platform.OS === 'android' ? SPACING.xl : SPACING.md,
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: SPACING.md,
-    paddingTop: Platform.OS === 'android' ? SPACING.xl : SPACING.md,
+    paddingTop: 0,
   },
   iconButton: {
     width: 44,
@@ -502,11 +510,21 @@ const createStyles = (colors: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  bottomControlsContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingBottom: Platform.OS === 'android' ? SPACING.md : SPACING.lg,
+  },
   bottomBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
     gap: SPACING.xl,
   },
   controlButton: {
@@ -525,7 +543,7 @@ const createStyles = (colors: any) => StyleSheet.create({
   },
   progressContainer: {
     paddingHorizontal: SPACING.lg,
-    paddingBottom: SPACING.lg,
+    paddingTop: SPACING.sm,
   },
   progressBackground: {
     height: 4,
