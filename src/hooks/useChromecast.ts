@@ -54,24 +54,30 @@ export function useChromecast(): UseChromecastReturn {
     };
   }
 
-  // Use the library's built-in hooks
-  const castState = useCastState();
-  const castSession = useCastSession();
-  const client = useRemoteMediaClient();
+  // Use the library's built-in hooks with null safety
+  const castState = useCastState?.() ?? null;
+  const castSession = useCastSession?.() ?? null;
+  const client = useRemoteMediaClient?.() ?? null;
 
-  const isConnected = castState === CastState.CONNECTED;
-  const isAvailable = isChromecastSupported() && castState !== CastState.NO_DEVICES_AVAILABLE;
+  const isConnected = castState === CastState?.CONNECTED;
+  const isAvailable = isChromecastSupported?.() && castState !== CastState?.NO_DEVICES_AVAILABLE;
 
   useEffect(() => {
-    chromecastService.initialize();
+    if (chromecastService?.initialize) {
+      chromecastService.initialize();
+    }
   }, []);
 
   const showCastDialog = useCallback(async () => {
-    await chromecastService.showCastDialog();
+    if (chromecastService?.showCastDialog) {
+      await chromecastService.showCastDialog();
+    }
   }, []);
 
   const showExpandedControls = useCallback(async () => {
-    await chromecastService.showExpandedControls();
+    if (chromecastService?.showExpandedControls) {
+      await chromecastService.showExpandedControls();
+    }
   }, []);
 
   const castPhoto = useCallback(async (photo: MediaItem, albumName?: string) => {

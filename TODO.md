@@ -1,0 +1,274 @@
+# Frame - Feature TODO List
+
+## 🎯 Priority: Critical (Immediate)
+
+### Connection & Pairing
+- [ ] Fix connection approval notifications (popup when someone tries to connect)
+- [ ] Integrate Enter Invite Code screen into navigation
+- [ ] Add "Enter Code" button in ConnectScreen
+- [ ] QR code + invite code requirement for pairing
+- [ ] Test end-to-end pairing flow
+- [ ] Connection status indicators
+
+### Android UI
+- [ ] Fix tab bar positioning above Android navigation buttons
+- [ ] Add SafeAreaView for proper insets
+- [ ] Test on different Android screen sizes
+
+## 🚀 Priority: High (Next Week)
+
+### Slideshow Features
+- [x] Redesigned controls (less intrusive)
+- [ ] **NEW: Live messages during slideshow** (scan QR to send message that appears on screen)
+- [ ] QR code overlay for message sending
+- [ ] Message notification system
+- [ ] Message display animations
+- [ ] Zoom and pan controls for photos
+- [ ] Better video controls
+
+### Album Management
+- [x] Trash system with 30-day recovery
+- [x] Hide images functionality
+- [x] Delete album from home screen
+- [x] Album menu (3-dot) working
+- [ ] Bulk select and move to trash
+- [ ] Trash view screen
+- [ ] Restore from trash UI
+- [ ] Empty trash manually
+
+### Photo Management
+- [x] Hide selected photos
+- [ ] Un-hide photos view
+- [ ] Photo captions/descriptions
+- [ ] Edit photo metadata
+- [ ] Photo search
+- [ ] Smart albums (auto-organize by date, location, people)
+
+## 📱 Priority: Medium (Next 2-3 Weeks)
+
+### Photo Editing
+- [ ] Crop photos
+- [ ] Rotate photos
+- [ ] Basic filters (B&W, Sepia, etc.)
+- [ ] Brightness/Contrast adjustments
+- [ ] Save edited versions
+
+### Onboarding
+- [ ] Welcome screen for new users
+- [ ] Step-by-step setup wizard
+- [ ] Quick tour of features
+- [ ] Sample album with demo photos
+- [ ] Connection setup guide
+
+### Smart Features
+- [ ] Face detection for auto-albums
+- [ ] Location-based albums
+- [ ] Date-based organization
+- [ ] Memory/flashback feature (on this day)
+- [ ] Photo collage mode
+- [ ] Animated transitions
+
+### Connectivity
+- [x] Smart QR codes (app + web)
+- [x] Web upload server
+- [x] P2P with E2E encryption
+- [ ] Deep linking (frame:// URLs)
+- [ ] Universal links
+- [ ] Connection history
+- [ ] Recent connections
+
+## 🎨 Priority: Low (Nice to Have)
+
+### UI/UX Enhancements
+- [ ] More theme options (custom colors)
+- [ ] Dark mode improvements
+- [ ] Accessibility features (screen reader, high contrast)
+- [ ] Haptic feedback
+- [ ] Sound effects (optional)
+- [ ] Custom fonts
+
+### Advanced Slideshow
+- [ ] Multi-zone display (clock + photos)
+- [ ] Weather integration improvements
+- [ ] Calendar events display
+- [ ] News ticker option
+- [ ] Ambient mode (screensaver)
+- [ ] Photo frame effects (borders, mattes)
+
+### Social Features
+- [ ] Photo comments/threads
+- [ ] Like photos (vs reactions)
+- [ ] Share individual photos
+- [ ] Create shared albums
+- [ ] Activity feed
+- [ ] Notifications for new photos
+
+### Media Features
+- [ ] Photo slideshow generator (export video)
+- [ ] Print photo integration
+- [ ] Photo books
+- [ ] Cloud backup (encrypted, optional)
+- [ ] Import from social media
+- [ ] Google Photos integration (optional)
+
+### Device Features
+- [ ] Multiple frame sync
+- [ ] Frame groups (same photos on multiple devices)
+- [ ] Remote control from phone
+- [ ] Screen mirroring
+- [ ] Voice commands (Alexa, Google Assistant)
+
+## 🔧 Technical Improvements
+
+### Performance
+- [ ] Image lazy loading
+- [ ] Thumbnail caching
+- [ ] Memory optimization
+- [ ] Battery optimization for always-on mode
+- [ ] Prefetch next photos
+- [ ] Background sync
+
+### Storage
+- [ ] Storage usage analytics
+- [ ] Automatic cleanup old photos
+- [ ] External storage support (SD card)
+- [ ] Cloud storage integration
+- [ ] Compression options
+
+### Security & Privacy
+- [x] E2E encryption for P2P
+- [x] App lock with biometric auth
+- [x] Private album
+- [ ] Encrypted cloud backup
+- [ ] Two-factor authentication
+- [ ] Device trust management
+- [ ] Audit log
+
+### Testing
+- [ ] Unit tests for core features
+- [ ] Integration tests for P2P
+- [ ] E2E tests for critical flows
+- [ ] Performance testing
+- [ ] Security audit
+- [ ] Accessibility testing
+
+## 📦 Distribution
+
+### App Stores
+- [ ] Google Play Store listing
+- [ ] Apple App Store listing
+- [ ] Screenshots and promo materials
+- [ ] App icon variations
+- [ ] Store descriptions
+- [ ] Privacy policy page
+- [ ] Terms of service
+
+### Documentation
+- [ ] User manual
+- [ ] FAQ section
+- [ ] Troubleshooting guide
+- [ ] Video tutorials
+- [ ] API documentation (for developers)
+- [ ] Contributing guidelines
+
+### Marketing
+- [ ] Landing page
+- [ ] Blog posts
+- [ ] Social media presence
+- [ ] Demo video
+- [ ] Comparison with competitors
+- [ ] User testimonials
+
+## 🐛 Known Issues
+
+### Critical
+- [ ] Connection approval not showing notifications
+- [ ] Android tab bar positioning
+- [ ] QR code pairing needs invite code validation
+
+### High
+- [ ] Web platform file persistence
+- [ ] iOS Chromecast support missing
+- [ ] Large video performance
+
+### Medium
+- [ ] Theme not applying to all screens
+- [ ] Thumbnail generation slow for videos
+- [ ] Network disconnection handling
+
+## 📊 Progress Tracking
+
+### Completed Features (✅)
+- Core slideshow functionality
+- Album management
+- Photo import and storage
+- Theme system (6 themes)
+- Trash system (30-day recovery)
+- Hide images
+- Web upload server
+- P2P connections with E2E encryption
+- QR code pairing
+- Smart QR codes
+- Video playback
+- Gesture controls
+- TV/Remote support
+- Clock and weather overlays
+- Reactions/emoji
+- Favorites system
+- App lock and biometric auth
+- Private album
+- Backup/restore
+
+### In Progress (🚧)
+- Connection approval notifications
+- QR + invite code integration
+- Android UI fixes
+- Live messages during slideshow
+- Enter invite code screen integration
+
+### Planned (📋)
+- Photo editing
+- Smart albums
+- Onboarding
+- Face detection
+- Advanced transitions
+- Multi-device sync
+
+## 🎯 Current Sprint (This Week)
+
+1. **Fix connection approval flow** ⏳
+   - Show notification when someone tries to connect
+   - Approve/reject UI
+   - Connection status indicators
+
+2. **Complete QR/Invite code integration** ⏳
+   - Add Enter Invite Code to navigation
+   - QR scan requires invite code
+   - Test complete pairing flow
+
+3. **Live messages during slideshow** 🆕
+   - QR code for message sending
+   - Message overlay during slideshow
+   - Notification system
+
+4. **Android UI polish** ⏳
+   - Fix tab bar insets
+   - SafeAreaView implementation
+   - Test on multiple devices
+
+5. **Trash management UI** 📋
+   - Trash view screen
+   - Restore from trash
+   - Empty trash option
+
+---
+
+**Last Updated**: 2026-01-26
+**Total Features**: 100+
+**Completed**: 25
+**In Progress**: 5
+**Planned**: 70+
+
+**Completion Rate**: ~25%
+**Target for 1.0**: ~60% (Core features + Polish)
+**Estimated Time to 1.0**: 4-6 weeks
