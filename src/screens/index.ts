@@ -19,3 +19,4 @@ export { FrameProfileScreen } from './FrameProfileScreen';
 export { AboutScreen } from './AboutScreen';
 export { WebUploadScreen } from './WebUploadScreen';
 export { SendMessageScreen } from './SendMessageScreen';
+export { TrashScreen } from './TrashScreen';

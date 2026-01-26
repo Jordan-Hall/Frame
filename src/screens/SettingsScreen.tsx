@@ -249,15 +249,22 @@ export function SettingsScreen() {
           <Card padding="none">
             <SettingsItem
               label="Albums"
-              value={`${albums.length}`}
+              value={`${albums.filter(a => !a.isTrashed).length}`}
               icon="albums-outline"
               type="value"
             />
             <SettingsItem
               label="Total Photos"
-              value={`${albums.reduce((sum, a) => sum + a.photos.length, 0)}`}
+              value={`${albums.filter(a => !a.isTrashed).reduce((sum, a) => sum + a.photos.length, 0)}`}
               icon="images-outline"
               type="value"
+            />
+            <SettingsItem
+              label="Trash"
+              value={`${albums.filter(a => a.isTrashed).length} album(s)`}
+              icon="trash-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('Trash')}
             />
           </Card>
         </View>
