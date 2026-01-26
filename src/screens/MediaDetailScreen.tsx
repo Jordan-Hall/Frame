@@ -145,10 +145,136 @@ export function MediaDetailScreen() {
   }, [showControls, controlsOpacity, resetHideTimer]);
 
   const handleDoubleTap = useCallback(() => {
-    if (currentMedia) {
-      toggleFavorite(albumId, currentMedia.id);
+    // Double tap to zoom in/out
+    const newScale = lastScale.current > 1 ? 1 : 2;
+    Animated.parallel([
+      Animated.spring(scale, {
+        toValue: newScale,
+        useNativeDriver: true,
+      }),
+      Animated.spring(translateX, {
+        toValue: 0,
+        useNativeDriver: true,
+      }),
+      Animated.spring(translateY, {
+        toValue: 0,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    lastScale.current = newScale;
+    lastTranslateX.current = 0;
+    lastTranslateY.current = 0;
+  }, [scale, translateX, translateY]);
+
+  const baseScale = useRef(1);
+  const pinchScale = useRef(1);
+  const lastScale = useRef(1);
+  const focalX = useRef(0);
+  const focalY = useRef(0);
+
+  const onPinchGestureEvent = useCallback((event: any) => {
+    const { scale: eventScale, focalX: eventFocalX, focalY: eventFocalY } = event.nativeEvent;
+
+    if (eventScale) {
+      pinchScale.current = eventScale;
+      const newScale = lastScale.current * eventScale;
+
+      // Clamp scale between 1 and 4
+      const clampedScale = Math.max(1, Math.min(4, newScale));
+      scale.setValue(clampedScale);
+
+      // Store focal point for panning
+      focalX.current = eventFocalX;
+      focalY.current = eventFocalY;
     }
-  }, [albumId, currentMedia, toggleFavorite]);
+  }, [scale]);
+
+  const onPinchHandlerStateChange = useCallback((event: any) => {
+    if (event.nativeEvent.state === State.END) {
+      lastScale.current *= pinchScale.current;
+      pinchScale.current = 1;
+
+      // Reset to 1x if scale is close to 1
+      if (lastScale.current < 1.1) {
+        Animated.parallel([
+          Animated.spring(scale, {
+            toValue: 1,
+            useNativeDriver: true,
+          }),
+          Animated.spring(translateX, {
+            toValue: 0,
+            useNativeDriver: true,
+          }),
+          Animated.spring(translateY, {
+            toValue: 0,
+            useNativeDriver: true,
+          }),
+        ]).start();
+        lastScale.current = 1;
+      }
+    }
+  }, [scale, translateX, translateY]);
+
+  const lastTranslateX = useRef(0);
+  const lastTranslateY = useRef(0);
+
+  const onPanGestureEvent = useCallback((event: any) => {
+    const { translationX, translationY } = event.nativeEvent;
+    const currentScale = lastScale.current;
+
+    if (currentScale > 1) {
+      // Calculate max translation based on zoom level
+      const maxTranslateX = (SCREEN_WIDTH * (currentScale - 1)) / 2;
+      const maxTranslateY = (SCREEN_HEIGHT * (currentScale - 1)) / 2;
+
+      const newTranslateX = Math.max(-maxTranslateX, Math.min(maxTranslateX, lastTranslateX.current + translationX));
+      const newTranslateY = Math.max(-maxTranslateY, Math.min(maxTranslateY, lastTranslateY.current + translationY));
+
+      translateX.setValue(newTranslateX);
+      translateY.setValue(newTranslateY);
+    }
+  }, [translateX, translateY]);
+
+  const onPanHandlerStateChange = useCallback((event: any) => {
+    if (event.nativeEvent.state === State.END) {
+      const currentScale = lastScale.current;
+      if (currentScale > 1) {
+        // Store the final translation values
+        lastTranslateX.current += event.nativeEvent.translationX;
+        lastTranslateY.current += event.nativeEvent.translationY;
+
+        // Clamp the values
+        const maxTranslateX = (SCREEN_WIDTH * (currentScale - 1)) / 2;
+        const maxTranslateY = (SCREEN_HEIGHT * (currentScale - 1)) / 2;
+        lastTranslateX.current = Math.max(-maxTranslateX, Math.min(maxTranslateX, lastTranslateX.current));
+        lastTranslateY.current = Math.max(-maxTranslateY, Math.min(maxTranslateY, lastTranslateY.current));
+      }
+    }
+  }, []);
+
+  // Reset zoom when changing photos
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(scale, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateX, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    lastScale.current = 1;
+    lastTranslateX.current = 0;
+    lastTranslateY.current = 0;
+  }, [currentIndex, scale, translateX, translateY]);
 
   const goToNext = useCallback(() => {
     if (currentIndex < visiblePhotos.length - 1) {
@@ -270,42 +396,55 @@ export function MediaDetailScreen() {
             }}
           />
         ) : (
-          <TapGestureHandler
-            onHandlerStateChange={({ nativeEvent }) => {
-              if (nativeEvent.state === State.ACTIVE) {
-                handleTap();
-              }
-            }}
-            numberOfTaps={1}
+          <PinchGestureHandler
+            onGestureEvent={onPinchGestureEvent}
+            onHandlerStateChange={onPinchHandlerStateChange}
           >
-            <TapGestureHandler
-              onHandlerStateChange={({ nativeEvent }) => {
-                if (nativeEvent.state === State.ACTIVE) {
-                  handleDoubleTap();
-                }
-              }}
-              numberOfTaps={2}
+            <PanGestureHandler
+              onGestureEvent={onPanGestureEvent}
+              onHandlerStateChange={onPanHandlerStateChange}
+              minPointers={1}
+              maxPointers={2}
+              avgTouches
             >
-              <Animated.View
-                style={[
-                  styles.imageContainer,
-                  {
-                    transform: [
-                      { scale },
-                      { translateX },
-                      { translateY },
-                    ],
-                  },
-                ]}
+              <TapGestureHandler
+                onHandlerStateChange={({ nativeEvent }) => {
+                  if (nativeEvent.state === State.ACTIVE) {
+                    handleTap();
+                  }
+                }}
+                numberOfTaps={1}
               >
-                <Image
-                  source={{ uri: currentMedia.uri }}
-                  style={styles.media}
-                  resizeMode="contain"
-                />
-              </Animated.View>
-            </TapGestureHandler>
-          </TapGestureHandler>
+                <TapGestureHandler
+                  onHandlerStateChange={({ nativeEvent }) => {
+                    if (nativeEvent.state === State.ACTIVE) {
+                      handleDoubleTap();
+                    }
+                  }}
+                  numberOfTaps={2}
+                >
+                  <Animated.View
+                    style={[
+                      styles.imageContainer,
+                      {
+                        transform: [
+                          { scale },
+                          { translateX },
+                          { translateY },
+                        ],
+                      },
+                    ]}
+                  >
+                    <Image
+                      source={{ uri: currentMedia.uri }}
+                      style={styles.media}
+                      resizeMode="contain"
+                    />
+                  </Animated.View>
+                </TapGestureHandler>
+              </TapGestureHandler>
+            </PanGestureHandler>
+          </PinchGestureHandler>
         )}
 
         {/* Favorite indicator */}
