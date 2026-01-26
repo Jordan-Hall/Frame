@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
-import { HapticPatterns } from '../services';
+import { HapticPatterns, SoundPatterns } from '../services';
 
 interface ButtonProps {
   title: string;
@@ -52,6 +52,8 @@ export function Button({
   const handlePress = () => {
     // Trigger haptic feedback
     HapticPatterns.buttonPress();
+    // Play sound effect
+    SoundPatterns.buttonPress();
     onPress();
   };
 

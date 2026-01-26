@@ -180,3 +180,17 @@ export {
   type CleanupOptions,
   type CleanupResult,
 } from './storageCleanupService';
+
+// Sound Effects
+export {
+  initializeSoundEffects,
+  setSoundEffectsEnabled,
+  areSoundEffectsEnabled,
+  setVolume,
+  getVolume,
+  playSoundEffect,
+  preloadSoundEffects,
+  unloadSoundEffects,
+  SoundPatterns,
+  SoundEffect,
+} from './soundEffectsService';

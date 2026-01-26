@@ -17,6 +17,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
 import { Header, Card } from '../components';
 import { setHapticsEnabled } from '../services/hapticsService';
+import { setSoundEffectsEnabled } from '../services/soundEffectsService';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -32,6 +33,11 @@ export function AccessibilitySettingsScreen() {
     // Special handling for haptic feedback
     if (key === 'hapticFeedback') {
       setHapticsEnabled(newValue as boolean);
+    }
+
+    // Special handling for sound effects
+    if (key === 'soundEffects') {
+      setSoundEffectsEnabled(newValue as boolean);
     }
 
     // Show alert for certain settings

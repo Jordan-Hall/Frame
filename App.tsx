@@ -8,12 +8,14 @@ import { useAppStore } from './src/store/useAppStore';
 import { ThemeProvider } from './src/contexts/ThemeContext';
 import { AccessibilityProvider } from './src/contexts/AccessibilityContext';
 import { initializeMediaStorage } from './src/services/mediaStorageService';
+import { initializeSoundEffects, setSoundEffectsEnabled } from './src/services/soundEffectsService';
+import { setHapticsEnabled } from './src/services/hapticsService';
 import { useConnectionNotifications } from './src/hooks/useConnectionNotifications';
 import { useDeepLinking } from './src/hooks/useDeepLinking';
 import { COLORS } from './src/constants';
 
 function AppContent() {
-  const { isInitialized, loadFromStorage } = useAppStore();
+  const { isInitialized, loadFromStorage, accessibilitySettings } = useAppStore();
   const [isLoading, setIsLoading] = useState(true);
 
   // Monitor connection requests and show approval notifications
@@ -38,6 +40,14 @@ function AppContent() {
 
     initialize();
   }, []);
+
+  // Initialize accessibility features after loading settings
+  useEffect(() => {
+    if (isInitialized && accessibilitySettings) {
+      initializeSoundEffects(accessibilitySettings.soundEffects);
+      setHapticsEnabled(accessibilitySettings.hapticFeedback);
+    }
+  }, [isInitialized, accessibilitySettings]);
 
   if (isLoading || !isInitialized) {
     return (
