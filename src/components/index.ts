@@ -18,3 +18,4 @@ export { PhotoInfoOverlay } from './PhotoInfoOverlay';
 export { MediaViewer } from './MediaViewer';
 export { SlideshowOverlay, SlideshowOverlayCompact } from './SlideshowOverlay';
 export { LiveMessageOverlay } from './LiveMessageOverlay';
+export { VideoPlayer } from './VideoPlayer';

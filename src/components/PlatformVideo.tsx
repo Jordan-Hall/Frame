@@ -21,6 +21,14 @@ interface VideoProps {
 export interface VideoRef {
   playAsync: () => Promise<void>;
   pauseAsync: () => Promise<void>;
+  setPositionAsync: (millis: number) => Promise<void>;
+  getStatusAsync: () => Promise<{
+    isLoaded: boolean;
+    isPlaying: boolean;
+    positionMillis: number;
+    durationMillis: number;
+    didJustFinish: boolean;
+  }>;
 }
 
 export const Video = forwardRef<VideoRef, VideoProps>(
@@ -53,6 +61,18 @@ export const Video = forwardRef<VideoRef, VideoProps>(
       pauseAsync: async () => {
         player.pause();
       },
+      setPositionAsync: async (millis: number) => {
+        player.currentTime = millis / 1000;
+      },
+      getStatusAsync: async () => {
+        return {
+          isLoaded: true,
+          isPlaying: player.playing,
+          positionMillis: player.currentTime * 1000,
+          durationMillis: player.duration * 1000,
+          didJustFinish: player.status === 'idle' && player.currentTime >= player.duration - 0.1,
+        };
+      },
     }));
 
     useEffect(() => {
@@ -78,6 +98,8 @@ export const Video = forwardRef<VideoRef, VideoProps>(
         const status = {
           isLoaded: true,
           isPlaying: player.playing,
+          positionMillis: player.currentTime * 1000,
+          durationMillis: player.duration * 1000,
           didJustFinish: player.status === 'idle' && player.currentTime >= player.duration - 0.1,
         };
         onPlaybackStatusUpdate(status);
