@@ -276,6 +276,20 @@ export function SettingsScreen() {
           </Card>
         </View>
 
+        {/* Insights */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Insights</Text>
+          <Card padding="none">
+            <SettingsItem
+              label="Statistics"
+              description="View your library statistics"
+              icon="stats-chart-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('Statistics')}
+            />
+          </Card>
+        </View>
+
         {/* About */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>About</Text>
