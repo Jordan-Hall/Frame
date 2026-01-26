@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback , useMemo } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
 import { RootStackParamList, GestureAction } from '../types';
 import { COLORS, SPACING, FONT_SIZES } from '../constants';
+import { useTheme } from '../contexts/ThemeContext';
 import {
   Button,
   CastButton,
@@ -34,6 +35,8 @@ type RouteType = RouteProp<RootStackParamList, 'Slideshow'>;
 
 export function SlideshowScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const route = useRoute<RouteType>();
   const { albumId } = route.params;
   const { isTV } = useTVDetection();
@@ -289,7 +292,7 @@ export function SlideshowScreen() {
     return (
       <View style={styles.container}>
         <View style={styles.emptyState}>
-          <Ionicons name="images-outline" size={64} color={COLORS.textMuted} />
+          <Ionicons name="images-outline" size={64} color={colors.textMuted} />
           <Text style={styles.emptyText}>No photos in this album</Text>
           <Button
             title="Go Back"
@@ -355,7 +358,7 @@ export function SlideshowScreen() {
           {/* Top Bar */}
           <View style={styles.topBar}>
             <TouchableOpacity onPress={handleExit} style={styles.iconButton}>
-              <Ionicons name="close" size={28} color={COLORS.text} />
+              <Ionicons name="close" size={28} color={colors.text} />
             </TouchableOpacity>
             <View style={styles.albumInfo}>
               <Text style={styles.albumName} numberOfLines={1}>
@@ -372,14 +375,14 @@ export function SlideshowScreen() {
                 onPress={() => setShowInfoOverlay(true)}
                 style={styles.iconButton}
               >
-                <Ionicons name="information-circle-outline" size={26} color={COLORS.text} />
+                <Ionicons name="information-circle-outline" size={26} color={colors.text} />
               </TouchableOpacity>
               {/* Favorite button */}
               <TouchableOpacity onPress={handleToggleFavorite} style={styles.iconButton}>
                 <Ionicons
                   name={currentMedia?.isFavorite ? 'heart' : 'heart-outline'}
                   size={26}
-                  color={currentMedia?.isFavorite ? COLORS.heart : COLORS.text}
+                  color={currentMedia?.isFavorite ? colors.heart : colors.text}
                 />
               </TouchableOpacity>
               {/* Cast Button - visible on mobile, hidden on TV */}
@@ -392,7 +395,7 @@ export function SlideshowScreen() {
           {/* Bottom Controls */}
           <View style={styles.bottomBar}>
             <TouchableOpacity onPress={handlePrevious} style={styles.controlButton}>
-              <Ionicons name="play-back" size={32} color={COLORS.text} />
+              <Ionicons name="play-back" size={32} color={colors.text} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -402,12 +405,12 @@ export function SlideshowScreen() {
               <Ionicons
                 name={isPlaying ? 'pause' : 'play'}
                 size={40}
-                color={COLORS.text}
+                color={colors.text}
               />
             </TouchableOpacity>
 
             <TouchableOpacity onPress={handleNext} style={styles.controlButton}>
-              <Ionicons name="play-forward" size={32} color={COLORS.text} />
+              <Ionicons name="play-forward" size={32} color={colors.text} />
             </TouchableOpacity>
           </View>
 
@@ -440,10 +443,10 @@ export function SlideshowScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   emptyState: {
     flex: 1,
@@ -454,7 +457,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: FONT_SIZES.lg,
-    color: COLORS.textMuted,
+    color: colors.textMuted,
   },
   castBannerContainer: {
     position: 'absolute',
@@ -488,11 +491,11 @@ const styles = StyleSheet.create({
   albumName: {
     fontSize: FONT_SIZES.lg,
     fontWeight: '600',
-    color: COLORS.text,
+    color: colors.text,
   },
   photoCounter: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     marginTop: 2,
   },
   topBarRight: {
@@ -516,7 +519,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -532,7 +535,7 @@ const styles = StyleSheet.create({
   },
   progressBar: {
     height: '100%',
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     borderRadius: 2,
   },
 });

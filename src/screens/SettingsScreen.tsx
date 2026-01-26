@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo }, { useState } from 'react';
 import {
   View,
   Text,
@@ -19,6 +19,7 @@ import {
   TRANSITION_OPTIONS,
   DISPLAY_DURATION_OPTIONS,
 } from '../constants';
+import { useTheme } from '../contexts/ThemeContext';
 import { Header, SettingsItem, Card, Button } from '../components';
 import { useTVDetection } from '../hooks/useTVDetection';
 
@@ -26,6 +27,8 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function SettingsScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { isTV } = useTVDetection();
   const {
     slideshowSettings,
@@ -261,7 +264,7 @@ export function SettingsScreen() {
 
         {/* Danger Zone */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: COLORS.error }]}>
+          <Text style={[styles.sectionTitle, { color: colors.error }]}>
             Danger Zone
           </Text>
           <Button
@@ -275,10 +278,10 @@ export function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   scrollView: {
     flex: 1,
@@ -293,7 +296,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: FONT_SIZES.sm,
     fontWeight: '600',
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: SPACING.sm,

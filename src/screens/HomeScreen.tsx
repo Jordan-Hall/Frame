@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -12,9 +12,10 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
 import { RootStackParamList } from '../types';
-import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
+import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
 import { Card, Button, AlbumCard, EmptyState } from '../components';
 import { useTVDetection } from '../hooks/useTVDetection';
+import { useTheme } from '../contexts/ThemeContext';
 import { checkNetworkConnectivity } from '../utils/network';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -22,6 +23,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 export function HomeScreen() {
   const navigation = useNavigation<NavigationProp>();
   const { isTV } = useTVDetection();
+  const { colors } = useTheme();
   const { albums, frameState, deviceInfo, pendingConnections, setCurrentAlbum } =
     useAppStore();
   const [networkInfo, setNetworkInfo] = useState<{
@@ -30,6 +32,9 @@ export function HomeScreen() {
   }>({ isConnected: false, ipAddress: null });
 
   const currentAlbum = albums.find((a) => a.id === frameState.currentAlbumId);
+
+  // Create dynamic styles based on theme
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   useEffect(() => {
     checkNetworkConnectivity().then(setNetworkInfo);
@@ -88,7 +93,7 @@ export function HomeScreen() {
               style={styles.notificationBadge}
               onPress={() => navigation.navigate('ConnectionRequests')}
             >
-              <Ionicons name="notifications" size={20} color={COLORS.text} />
+              <Ionicons name="notifications" size={20} color={colors.text} />
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{pendingConnections.length}</Text>
               </View>
@@ -116,7 +121,7 @@ export function HomeScreen() {
                 <Ionicons
                   name={frameState.isPlaying ? 'pause' : 'play'}
                   size={18}
-                  color={COLORS.text}
+                  color={colors.text}
                 />
               }
             />
@@ -132,8 +137,8 @@ export function HomeScreen() {
             style={styles.quickAction}
             onPress={() => handleQuickAction('create-album')}
           >
-            <View style={[styles.quickActionIcon, { backgroundColor: COLORS.primary }]}>
-              <Ionicons name="add" size={24} color={COLORS.text} />
+            <View style={[styles.quickActionIcon, { backgroundColor: colors.primary }]}>
+              <Ionicons name="add" size={24} color={colors.text} />
             </View>
             <Text style={styles.quickActionLabel}>Create Album</Text>
           </TouchableOpacity>
@@ -143,9 +148,9 @@ export function HomeScreen() {
             onPress={() => handleQuickAction('connections')}
           >
             <View
-              style={[styles.quickActionIcon, { backgroundColor: COLORS.accentSecondary }]}
+              style={[styles.quickActionIcon, { backgroundColor: colors.accentSecondary }]}
             >
-              <Ionicons name="link" size={24} color={COLORS.text} />
+              <Ionicons name="link" size={24} color={colors.text} />
             </View>
             <Text style={styles.quickActionLabel}>Connections</Text>
           </TouchableOpacity>
@@ -154,8 +159,8 @@ export function HomeScreen() {
             style={styles.quickAction}
             onPress={() => handleQuickAction('private-album')}
           >
-            <View style={[styles.quickActionIcon, { backgroundColor: COLORS.error }]}>
-              <Ionicons name="lock-closed" size={24} color={COLORS.text} />
+            <View style={[styles.quickActionIcon, { backgroundColor: colors.error }]}>
+              <Ionicons name="lock-closed" size={24} color={colors.text} />
             </View>
             <Text style={styles.quickActionLabel}>Private</Text>
           </TouchableOpacity>
@@ -164,8 +169,8 @@ export function HomeScreen() {
             style={styles.quickAction}
             onPress={() => handleQuickAction('settings')}
           >
-            <View style={[styles.quickActionIcon, { backgroundColor: COLORS.backgroundTertiary }]}>
-              <Ionicons name="settings" size={24} color={COLORS.text} />
+            <View style={[styles.quickActionIcon, { backgroundColor: colors.backgroundTertiary }]}>
+              <Ionicons name="settings" size={24} color={colors.text} />
             </View>
             <Text style={styles.quickActionLabel}>Settings</Text>
           </TouchableOpacity>
@@ -178,7 +183,7 @@ export function HomeScreen() {
           <Text style={styles.sectionTitle}>Your Albums</Text>
           {albums.length > 0 && (
             <TouchableOpacity onPress={() => handleQuickAction('create-album')}>
-              <Ionicons name="add-circle" size={24} color={COLORS.primary} />
+              <Ionicons name="add-circle" size={24} color={colors.primary} />
             </TouchableOpacity>
           )}
         </View>
@@ -214,10 +219,10 @@ export function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   content: {
     padding: SPACING.md,
@@ -237,7 +242,7 @@ const styles = StyleSheet.create({
   statusTitle: {
     fontSize: FONT_SIZES.lg,
     fontWeight: 'bold',
-    color: COLORS.text,
+    color: colors.text,
     marginBottom: SPACING.xs,
   },
   statusRow: {
@@ -251,14 +256,14 @@ const styles = StyleSheet.create({
     marginRight: SPACING.sm,
   },
   statusOnline: {
-    backgroundColor: COLORS.success,
+    backgroundColor: colors.success,
   },
   statusOffline: {
-    backgroundColor: COLORS.error,
+    backgroundColor: colors.error,
   },
   statusText: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   notificationBadge: {
     position: 'relative',
@@ -268,7 +273,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     right: 0,
-    backgroundColor: COLORS.accent,
+    backgroundColor: colors.accent,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -277,7 +282,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: FONT_SIZES.xs,
-    color: COLORS.text,
+    color: colors.text,
     fontWeight: 'bold',
   },
   section: {
@@ -292,7 +297,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: FONT_SIZES.lg,
     fontWeight: '600',
-    color: COLORS.text,
+    color: colors.text,
     marginBottom: SPACING.md,
   },
   currentSlideshow: {
@@ -306,11 +311,11 @@ const styles = StyleSheet.create({
   currentAlbumName: {
     fontSize: FONT_SIZES.lg,
     fontWeight: '600',
-    color: COLORS.text,
+    color: colors.text,
   },
   currentPhotoCount: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   quickActions: {
     flexDirection: 'row',
@@ -330,7 +335,7 @@ const styles = StyleSheet.create({
   },
   quickActionLabel: {
     fontSize: FONT_SIZES.sm,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     textAlign: 'center',
   },
   albumsScroll: {
