@@ -35,6 +35,7 @@ import {
   HiddenPhotosScreen,
   SearchScreen,
   OnboardingScreen,
+  SmartAlbumsScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -171,6 +172,7 @@ export function AppNavigator() {
         <Stack.Screen name="Trash" component={TrashScreen} />
         <Stack.Screen name="HiddenPhotos" component={HiddenPhotosScreen} />
         <Stack.Screen name="Search" component={SearchScreen} />
+        <Stack.Screen name="SmartAlbums" component={SmartAlbumsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

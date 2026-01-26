@@ -281,6 +281,7 @@ export type RootStackParamList = {
   Trash: undefined;
   HiddenPhotos: undefined;
   Search: undefined;
+  SmartAlbums: undefined;
 };
 
 export type MainTabParamList = {

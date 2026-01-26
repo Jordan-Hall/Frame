@@ -152,6 +152,20 @@ export function AlbumsScreen() {
         </TouchableOpacity>
       </View>
 
+      {/* Smart Albums Button */}
+      {!isSelecting && (
+        <View style={styles.smartAlbumsContainer}>
+          <TouchableOpacity
+            style={styles.smartAlbumsButton}
+            onPress={() => navigation.navigate('SmartAlbums')}
+          >
+            <Ionicons name="sparkles" size={20} color={COLORS.primary} />
+            <Text style={styles.smartAlbumsText}>Create Smart Album</Text>
+            <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* Selection Actions */}
       {isSelecting && selectedAlbums.size > 0 && (
         <View style={styles.selectionActions}>
@@ -219,6 +233,24 @@ const styles = StyleSheet.create({
   headerButtonText: {
     fontSize: FONT_SIZES.md,
     color: COLORS.text,
+  },
+  smartAlbumsContainer: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+  },
+  smartAlbumsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.cardBackground,
+    padding: SPACING.md,
+    borderRadius: SPACING.sm,
+    gap: SPACING.sm,
+  },
+  smartAlbumsText: {
+    flex: 1,
+    fontSize: FONT_SIZES.md,
+    color: COLORS.text,
+    fontWeight: '600',
   },
   selectionActions: {
     flexDirection: 'row',
