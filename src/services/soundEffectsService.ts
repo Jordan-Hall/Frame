@@ -1,4 +1,3 @@
-import { Audio } from 'expo-av';
 import { Platform } from 'react-native';
 
 // Sound effect types
@@ -30,12 +29,9 @@ export async function initializeSoundEffects(enabled: boolean = false) {
   }
 
   try {
-    await Audio.setAudioModeAsync({
-      allowsRecordingIOS: false,
-      playsInSilentModeIOS: true,
-      staysActiveInBackground: false,
-      shouldDuckAndroid: true,
-    });
+    // TODO: When adding audio files, use expo-audio here
+    // import { Audio } from 'expo-audio';
+    // await Audio.setAudioModeAsync({ ... });
     isInitialized = true;
   } catch (error) {
     console.error('Failed to initialize audio mode:', error);

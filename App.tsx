@@ -13,7 +13,6 @@ import { initializeImageCache } from './src/services/imageCacheService';
 import { initializeExternalStorage } from './src/services/externalStorageService';
 import { setHapticsEnabled } from './src/services/hapticsService';
 import { useConnectionNotifications } from './src/hooks/useConnectionNotifications';
-import { useDeepLinking } from './src/hooks/useDeepLinking';
 import { COLORS } from './src/constants';
 
 function AppContent() {
@@ -22,9 +21,6 @@ function AppContent() {
 
   // Monitor connection requests and show approval notifications
   useConnectionNotifications();
-
-  // Handle deep links (frame:// URLs and universal links)
-  useDeepLinking();
 
   useEffect(() => {
     const initialize = async () => {

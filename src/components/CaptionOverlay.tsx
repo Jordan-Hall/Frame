@@ -106,9 +106,7 @@ const styles = StyleSheet.create({
   caption: {
     color: COLORS.text,
     fontWeight: '500',
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 3,
+    textShadow: '1px 1px 3px rgba(0, 0, 0, 0.5)',
   },
   senderRow: {
     flexDirection: 'row',
