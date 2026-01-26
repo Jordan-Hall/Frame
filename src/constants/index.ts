@@ -1,4 +1,4 @@
-import type { SlideshowSettings, FrameSettings, GestureSettings, Theme } from '../types';
+import type { SlideshowSettings, FrameSettings, GestureSettings, AccessibilitySettings, Theme } from '../types';
 
 // Theme presets - matching the themes from FrameProfileScreen
 export const THEME_PRESETS: Theme[] = [
@@ -311,6 +311,26 @@ export const DEFAULT_GESTURE_SETTINGS: GestureSettings = {
   longPressAction: 'show_menu',
 };
 
+export const DEFAULT_ACCESSIBILITY_SETTINGS: AccessibilitySettings = {
+  // Screen reader
+  screenReaderEnabled: false,
+
+  // Visual
+  highContrastMode: false,
+  largeText: false,
+  fontScale: 1.0,
+  reducedMotion: false,
+
+  // Interaction
+  hapticFeedback: true,
+  soundEffects: false,
+
+  // Display
+  boldText: false,
+  buttonShapes: false,
+  increaseContrast: false,
+};
+
 export const TRANSITION_OPTIONS = [
   { label: 'Fade', value: 'fade' },
   { label: 'Slide', value: 'slide' },
@@ -365,6 +385,7 @@ export const STORAGE_KEYS = {
   SLIDESHOW_SETTINGS: '@frame/slideshow_settings',
   FRAME_SETTINGS: '@frame/frame_settings',
   GESTURE_SETTINGS: '@frame/gesture_settings',
+  ACCESSIBILITY_SETTINGS: '@frame/accessibility_settings',
   DEVICE_INFO: '@frame/device_info',
   CONNECTED_DEVICES: '@frame/connected_devices',
   APP_MODE: '@frame/app_mode',

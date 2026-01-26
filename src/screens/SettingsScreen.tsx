@@ -257,6 +257,20 @@ export function SettingsScreen() {
           </Card>
         </View>
 
+        {/* Accessibility */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Accessibility</Text>
+          <Card padding="none">
+            <SettingsItem
+              label="Accessibility Settings"
+              description="Screen reader, text size, high contrast"
+              icon="accessibility-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('AccessibilitySettings')}
+            />
+          </Card>
+        </View>
+
         {/* Storage */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Storage</Text>

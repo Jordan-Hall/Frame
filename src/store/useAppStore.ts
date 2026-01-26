@@ -11,6 +11,7 @@ import {
   SlideshowSettings,
   FrameSettings,
   GestureSettings,
+  AccessibilitySettings,
   DeviceInfo,
   AppMode,
   FrameState,
@@ -22,6 +23,7 @@ import {
   DEFAULT_SLIDESHOW_SETTINGS,
   DEFAULT_FRAME_SETTINGS,
   DEFAULT_GESTURE_SETTINGS,
+  DEFAULT_ACCESSIBILITY_SETTINGS,
   STORAGE_KEYS,
   generateInviteCode,
 } from '../constants';
@@ -67,6 +69,9 @@ interface AppState {
 
   gestureSettings: GestureSettings;
   updateGestureSettings: (settings: Partial<GestureSettings>) => void;
+
+  accessibilitySettings: AccessibilitySettings;
+  updateAccessibilitySettings: (settings: Partial<AccessibilitySettings>) => void;
 
   // Device Info
   deviceInfo: DeviceInfo | null;
@@ -130,6 +135,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   slideshowSettings: DEFAULT_SLIDESHOW_SETTINGS,
   frameSettings: DEFAULT_FRAME_SETTINGS,
   gestureSettings: DEFAULT_GESTURE_SETTINGS,
+  accessibilitySettings: DEFAULT_ACCESSIBILITY_SETTINGS,
   deviceInfo: null,
   appMode: 'frame',
   frameState: {
@@ -515,6 +521,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
   },
 
+  updateAccessibilitySettings: (settings: Partial<AccessibilitySettings>) => {
+    set((state) => {
+      const newState = {
+        accessibilitySettings: { ...state.accessibilitySettings, ...settings },
+      };
+      get().saveToStorage();
+      return newState;
+    });
+  },
+
   // Device info actions
   setDeviceInfo: (info: DeviceInfo) => {
     set({ deviceInfo: info });
@@ -754,6 +770,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         slideshowSettingsData,
         frameSettingsData,
         gestureSettingsData,
+        accessibilitySettingsData,
         deviceData,
         devicesData,
         modeData,
@@ -764,6 +781,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         AsyncStorage.getItem(STORAGE_KEYS.SLIDESHOW_SETTINGS),
         AsyncStorage.getItem(STORAGE_KEYS.FRAME_SETTINGS),
         AsyncStorage.getItem(STORAGE_KEYS.GESTURE_SETTINGS),
+        AsyncStorage.getItem(STORAGE_KEYS.ACCESSIBILITY_SETTINGS),
         AsyncStorage.getItem(STORAGE_KEYS.DEVICE_INFO),
         AsyncStorage.getItem(STORAGE_KEYS.CONNECTED_DEVICES),
         AsyncStorage.getItem(STORAGE_KEYS.APP_MODE),
@@ -815,6 +833,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         gestureSettings: gestureSettingsData
           ? { ...DEFAULT_GESTURE_SETTINGS, ...JSON.parse(gestureSettingsData) }
           : DEFAULT_GESTURE_SETTINGS,
+        accessibilitySettings: accessibilitySettingsData
+          ? { ...DEFAULT_ACCESSIBILITY_SETTINGS, ...JSON.parse(accessibilitySettingsData) }
+          : DEFAULT_ACCESSIBILITY_SETTINGS,
         deviceInfo: deviceData ? JSON.parse(deviceData) : null,
         connectedDevices: devicesData ? JSON.parse(devicesData) : [],
         appMode: modeData ? (JSON.parse(modeData) as AppMode) : 'frame',
@@ -838,6 +859,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         AsyncStorage.setItem(STORAGE_KEYS.SLIDESHOW_SETTINGS, JSON.stringify(state.slideshowSettings)),
         AsyncStorage.setItem(STORAGE_KEYS.FRAME_SETTINGS, JSON.stringify(state.frameSettings)),
         AsyncStorage.setItem(STORAGE_KEYS.GESTURE_SETTINGS, JSON.stringify(state.gestureSettings)),
+        AsyncStorage.setItem(STORAGE_KEYS.ACCESSIBILITY_SETTINGS, JSON.stringify(state.accessibilitySettings)),
         AsyncStorage.setItem(STORAGE_KEYS.DEVICE_INFO, JSON.stringify(state.deviceInfo)),
         AsyncStorage.setItem(STORAGE_KEYS.CONNECTED_DEVICES, JSON.stringify(state.connectedDevices)),
         AsyncStorage.setItem(STORAGE_KEYS.APP_MODE, JSON.stringify(state.appMode)),

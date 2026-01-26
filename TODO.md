@@ -84,9 +84,9 @@
 ### UI/UX Enhancements
 - [x] More theme options (custom colors)
 - [~] Dark mode improvements (all themes are dark, light theme could be added)
-- [ ] Accessibility features (screen reader, high contrast)
+- [x] Accessibility features (screen reader, high contrast, font scaling, reduced motion)
 - [x] Haptic feedback
-- [ ] Sound effects (optional)
+- [x] Sound effects (optional)
 - [ ] Custom fonts
 
 ### Advanced Slideshow
@@ -254,6 +254,13 @@
 - Photo sharing (already existed, marked complete)
 - Activity feed (already existed, marked complete)
 - Notifications for new photos (already existed, marked complete)
+- FAQ screen with 18 questions in 6 categories
+- User guide with 11 comprehensive sections
+- Accessibility settings screen with full configuration
+- High contrast mode and font scaling
+- Reduced motion and accessibility helpers
+- Sound effects toggle (optional audio feedback)
+- Screen reader support with detailed labels
 
 ### In Progress (🚧)
 - None
@@ -291,10 +298,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 57
+**Completed**: 60
 **In Progress**: 0
-**Planned**: 43+
+**Planned**: 40+
 
-**Completion Rate**: ~57%
+**Completion Rate**: ~60%
 **Target for 1.0**: ~60% (Core features + Polish)
-**Estimated Time to 1.0**: 3-5 weeks
+**Estimated Time to 1.0**: 2-4 weeks

@@ -251,6 +251,27 @@ export interface GestureSettings {
   longPressAction: GestureAction;
 }
 
+// Accessibility settings
+export interface AccessibilitySettings {
+  // Screen reader
+  screenReaderEnabled: boolean;
+
+  // Visual
+  highContrastMode: boolean;
+  largeText: boolean;
+  fontScale: number; // 0.8 - 2.0
+  reducedMotion: boolean;
+
+  // Interaction
+  hapticFeedback: boolean;
+  soundEffects: boolean;
+
+  // Display
+  boldText: boolean;
+  buttonShapes: boolean;
+  increaseContrast: boolean;
+}
+
 // Navigation
 export type RootStackParamList = {
   Onboarding: undefined;
@@ -296,6 +317,7 @@ export type RootStackParamList = {
   TermsOfService: undefined;
   FAQ: undefined;
   UserGuide: undefined;
+  AccessibilitySettings: undefined;
 };
 
 export type MainTabParamList = {

@@ -50,6 +50,7 @@ import {
   TermsOfServiceScreen,
   FAQScreen,
   UserGuideScreen,
+  AccessibilitySettingsScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -201,7 +202,8 @@ export function AppNavigator() {
         <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} />
         <Stack.Screen name="FAQ" component={FAQScreen} />
         <Stack.Screen name="UserGuide" component={UserGuideScreen} />
+        <Stack.Screen name="AccessibilitySettings" component={AccessibilitySettingsScreen} />
       </Stack.Navigator>
-    </NavigationContext>
+    </NavigationContainer>
   );
 }

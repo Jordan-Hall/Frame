@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppNavigator } from './src/navigation';
 import { useAppStore } from './src/store/useAppStore';
 import { ThemeProvider } from './src/contexts/ThemeContext';
+import { AccessibilityProvider } from './src/contexts/AccessibilityContext';
 import { initializeMediaStorage } from './src/services/mediaStorageService';
 import { useConnectionNotifications } from './src/hooks/useConnectionNotifications';
 import { useDeepLinking } from './src/hooks/useDeepLinking';
@@ -55,8 +56,10 @@ export default function App() {
     <GestureHandlerRootView style={styles.container}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <StatusBar style="light" />
-          <AppContent />
+          <AccessibilityProvider>
+            <StatusBar style="light" />
+            <AppContent />
+          </AccessibilityProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
