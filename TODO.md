@@ -40,9 +40,9 @@
 ### Photo Management
 - [x] Hide selected photos
 - [x] Un-hide photos view
+- [x] Photo search
 - [ ] Photo captions/descriptions
 - [ ] Edit photo metadata
-- [ ] Photo search
 - [ ] Smart albums (auto-organize by date, location, people)
 
 ## 📱 Priority: Medium (Next 2-3 Weeks)
@@ -268,10 +268,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 30
+**Completed**: 32
 **In Progress**: 2
-**Planned**: 68+
+**Planned**: 66+
 
-**Completion Rate**: ~30%
+**Completion Rate**: ~32%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 3-5 weeks
