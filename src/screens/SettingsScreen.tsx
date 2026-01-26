@@ -266,6 +266,13 @@ export function SettingsScreen() {
               type="navigation"
               onPress={() => navigation.navigate('Trash')}
             />
+            <SettingsItem
+              label="Hidden Photos"
+              value={`${albums.reduce((sum, a) => sum + a.photos.filter(p => p.isHidden).length, 0)} photo(s)`}
+              icon="eye-off-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('HiddenPhotos')}
+            />
           </Card>
         </View>
 

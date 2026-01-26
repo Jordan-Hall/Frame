@@ -278,6 +278,7 @@ export type RootStackParamList = {
   WebUpload: undefined;
   SendMessage: undefined;
   Trash: undefined;
+  HiddenPhotos: undefined;
 };
 
 export type MainTabParamList = {

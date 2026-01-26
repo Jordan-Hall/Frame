@@ -31,6 +31,7 @@ import {
   WebUploadScreen,
   SendMessageScreen,
   TrashScreen,
+  HiddenPhotosScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -154,6 +155,7 @@ export function AppNavigator() {
         <Stack.Screen name="WebUpload" component={WebUploadScreen} />
         <Stack.Screen name="SendMessage" component={SendMessageScreen} />
         <Stack.Screen name="Trash" component={TrashScreen} />
+        <Stack.Screen name="HiddenPhotos" component={HiddenPhotosScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
