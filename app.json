@@ -31,6 +31,7 @@
       },
       "edgeToEdgeEnabled": true,
       "permissions": [
+        "android.permission.CAMERA",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.READ_MEDIA_IMAGES",
@@ -74,6 +75,12 @@
         "expo-image-picker",
         {
           "photosPermission": "Allow Frame to access your photos for creating slideshows."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Frame to use the camera to scan QR codes for device connections."
         }
       ],
       [
