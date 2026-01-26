@@ -46,10 +46,10 @@ export function WebUploadScreen() {
   }, []);
 
   const handleStartServer = async () => {
-    if (Platform.OS !== 'android') {
+    if (Platform.OS !== 'android' && Platform.OS !== 'web') {
       Alert.alert(
         'Not Supported',
-        'Web upload server is only supported on Android and Android TV devices.'
+        'Web upload server is only supported on Android, Android TV, and Web platforms.'
       );
       return;
     }
@@ -241,7 +241,7 @@ export function WebUploadScreen() {
             <View style={styles.infoItem}>
               <View style={styles.bulletPoint} />
               <Text style={styles.infoText}>
-                Web server runs locally on your device (Android TV or phone)
+                Upload server runs on your device (Android TV, phone, or web browser)
               </Text>
             </View>
             <View style={styles.infoItem}>

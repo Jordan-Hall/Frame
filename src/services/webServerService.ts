@@ -334,8 +334,13 @@ let serverUrl: string | null = null;
  * Start the web upload server
  */
 export async function startWebServer(config: WebServerConfig): Promise<string | null> {
+  // Web platform uses different approach (WebRTC or similar)
+  if (Platform.OS === 'web') {
+    return startWebPlatformServer(config);
+  }
+
   if (Platform.OS !== 'android') {
-    config.onError?.(new Error('Web server only supported on Android/Android TV'));
+    config.onError?.(new Error('Web server only supported on Android/Android TV and Web'));
     return null;
   }
 
@@ -376,7 +381,11 @@ export function stopWebServer(config: WebServerConfig): void {
   if (!serverRunning) return;
 
   try {
-    httpBridge.stop();
+    // Only stop httpBridge on native platforms
+    if (Platform.OS === 'android') {
+      httpBridge.stop();
+    }
+
     serverRunning = false;
     serverUrl = null;
     config.onServerStop?.();
@@ -501,6 +510,73 @@ async function handlePhotoUpload(
       'application/json',
       errorResponse
     );
+  }
+}
+
+/**
+ * Start web platform server (uses browser APIs instead of HTTP server)
+ */
+async function startWebPlatformServer(config: WebServerConfig): Promise<string | null> {
+  try {
+    // For web platform, we create a unique session ID and use the current URL
+    const sessionId = Math.random().toString(36).substring(7);
+    const baseUrl = window.location.origin;
+    const uploadUrl = `${baseUrl}?session=${sessionId}&mode=upload`;
+
+    serverRunning = true;
+    serverUrl = uploadUrl;
+
+    // Set up message listener for same-page communication
+    if (typeof window !== 'undefined') {
+      window.addEventListener('message', (event) => {
+        if (event.data.type === 'frame-photo-upload' && event.data.sessionId === sessionId) {
+          handleWebPlatformUpload(event.data.photos, config);
+        }
+      });
+    }
+
+    config.onServerStart?.(uploadUrl);
+    console.log(`Web platform upload session started: ${uploadUrl}`);
+    return uploadUrl;
+  } catch (error) {
+    serverRunning = false;
+    serverUrl = null;
+    const err = error instanceof Error ? error : new Error('Failed to start web platform server');
+    config.onError?.(err);
+    return null;
+  }
+}
+
+/**
+ * Handle photo upload from web platform
+ */
+async function handleWebPlatformUpload(
+  photosData: Array<{ name: string; type: string; dataUrl: string }>,
+  config: WebServerConfig
+): Promise<void> {
+  try {
+    const photos: Array<{ uri: string; filename: string; type: 'photo' | 'video' }> = [];
+
+    for (const photoData of photosData) {
+      // Convert data URL to blob and save
+      const response = await fetch(photoData.dataUrl);
+      const blob = await response.blob();
+
+      // Create a temporary URL for the blob
+      const tempUrl = URL.createObjectURL(blob);
+
+      const isVideo = photoData.type.startsWith('video/');
+
+      photos.push({
+        uri: tempUrl,
+        filename: photoData.name,
+        type: isVideo ? 'video' : 'photo'
+      });
+    }
+
+    config.onPhotoUpload(photos);
+  } catch (error) {
+    console.error('Error handling web platform upload:', error);
   }
 }
 
