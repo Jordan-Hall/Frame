@@ -12,9 +12,11 @@
       "resizeMode": "contain",
       "backgroundColor": "#1a1a2e"
     },
+    "scheme": "frame",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.frame.photoframe",
+      "associatedDomains": ["applinks:frame.app"],
       "infoPlist": {
         "NSBonjourServices": [
           "_googlecast._tcp",
@@ -56,6 +58,23 @@
           "category": [
             "android.intent.category.LAUNCHER",
             "android.intent.category.LEANBACK_LAUNCHER"
+          ]
+        },
+        {
+          "action": "android.intent.action.VIEW",
+          "autoVerify": true,
+          "category": [
+            "android.intent.category.DEFAULT",
+            "android.intent.category.BROWSABLE"
+          ],
+          "data": [
+            {
+              "scheme": "frame"
+            },
+            {
+              "scheme": "https",
+              "host": "frame.app"
+            }
           ]
         }
       ]

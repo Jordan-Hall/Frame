@@ -144,3 +144,13 @@ export {
   parseMessageQRData,
   generateMessageWebInterface,
 } from './liveMessageService';
+
+// Deep Linking
+export {
+  parseDeepLink,
+  createDeepLink,
+  createUniversalLink,
+  openDeepLink,
+  getInitialDeepLink,
+  type DeepLinkAction,
+} from './deepLinkService';

@@ -30,6 +30,7 @@
     "expo-file-system": "~55.0.2",
     "expo-image-manipulator": "^14.0.8",
     "expo-image-picker": "~55.0.2",
+    "expo-linking": "^8.0.11",
     "expo-local-authentication": "~55.0.2",
     "expo-location": "~55.0.2",
     "expo-media-library": "~55.0.2",
