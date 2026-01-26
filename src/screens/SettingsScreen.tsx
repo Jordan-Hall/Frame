@@ -226,6 +226,13 @@ export function SettingsScreen() {
               type="navigation"
               onPress={() => navigation.navigate('InviteCode')}
             />
+            <SettingsItem
+              label="Connection History"
+              description="View past connections and activity"
+              icon="time-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('ConnectionHistory')}
+            />
           </Card>
         </View>
 

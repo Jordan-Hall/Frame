@@ -27,3 +27,4 @@ export { SmartAlbumsScreen } from './SmartAlbumsScreen';
 export { BatchOperationsScreen } from './BatchOperationsScreen';
 export { StatisticsScreen } from './StatisticsScreen';
 export { PhotoEditScreen } from './PhotoEditScreen';
+export { ConnectionHistoryScreen } from './ConnectionHistoryScreen';
