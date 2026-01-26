@@ -10,6 +10,7 @@ import { AccessibilityProvider } from './src/contexts/AccessibilityContext';
 import { initializeMediaStorage } from './src/services/mediaStorageService';
 import { initializeSoundEffects, setSoundEffectsEnabled } from './src/services/soundEffectsService';
 import { initializeImageCache } from './src/services/imageCacheService';
+import { initializeExternalStorage } from './src/services/externalStorageService';
 import { setHapticsEnabled } from './src/services/hapticsService';
 import { useConnectionNotifications } from './src/hooks/useConnectionNotifications';
 import { useDeepLinking } from './src/hooks/useDeepLinking';
@@ -32,6 +33,8 @@ function AppContent() {
         await initializeMediaStorage();
         // Initialize image cache
         await initializeImageCache();
+        // Initialize external storage support
+        await initializeExternalStorage();
         // Load app data from storage
         await loadFromStorage();
       } catch (error) {

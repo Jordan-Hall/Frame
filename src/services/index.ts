@@ -205,3 +205,19 @@ export {
   clearImageCache,
   getCacheStats,
 } from './imageCacheService';
+
+// External Storage
+export {
+  isExternalStorageAvailable,
+  getStorageLocations,
+  getCurrentStorageLocation,
+  setStorageLocation,
+  getAvailableSpace,
+  moveToExternalStorage,
+  requestExternalStoragePermissions,
+  getStorageUsageStats,
+  hasEnoughSpace,
+  formatStorageSize,
+  migrateToExternalStorage,
+  initializeExternalStorage,
+} from './externalStorageService';

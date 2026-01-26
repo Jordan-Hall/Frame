@@ -133,7 +133,7 @@
 ### Storage
 - [x] Storage usage analytics
 - [x] Automatic cleanup old photos
-- [ ] External storage support (SD card)
+- [x] External storage support (SD card) - ready for native module integration
 - [ ] Cloud storage integration
 - [ ] Compression options
 
@@ -269,6 +269,10 @@
 - Lazy loading hooks (useCachedImage, useLazyImage)
 - Automatic cache cleanup and size management
 - Image preloading for better performance
+- External storage service for SD card support (Android)
+- Storage location management and migration
+- Storage usage statistics and space checking
+- Permission handling for external storage
 
 ### In Progress (🚧)
 - None
@@ -306,10 +310,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 64
+**Completed**: 65
 **In Progress**: 0
-**Planned**: 36+
+**Planned**: 35+
 
-**Completion Rate**: ~64%
+**Completion Rate**: ~65%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 2-4 weeks
