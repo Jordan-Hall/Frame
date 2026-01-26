@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
 import { RootStackParamList } from '../types';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS, SERVER_PORT } from '../constants';
-import { Card, Button, ConnectionQRCode, SettingsItem, QRScanner } from '../components';
+import { Card, Button, ConnectionQRCode, SettingsItem, QRScanner, ConnectionStatusIndicator } from '../components';
 import { getDeviceInfo, checkNetworkConnectivity, getConnectionUrl } from '../utils/network';
 import { initializeP2PService, registerPeer, removePeer } from '../services';
 
@@ -75,24 +75,47 @@ export function ConnectScreen() {
       // Auto-fill the connection details
       setManualAddress(`${qrData.ip}:${qrData.port}`);
 
-      // Ask user if they want to connect immediately
-      Alert.alert(
-        'Connect to Frame?',
-        `Connect to "${qrData.name}" at ${qrData.ip}:${qrData.port}?`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Connect',
-            onPress: () => handleConnectToAddress(qrData.ip, qrData.port, qrData.name),
-          },
-        ]
-      );
+      // Check if invite code is required
+      if (qrData.requiresInviteCode) {
+        // Prompt user to enter invite code
+        Alert.prompt(
+          'Invite Code Required',
+          `Please enter the invite code for "${qrData.name}"`,
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Connect',
+              onPress: (inviteCode?: string) => {
+                if (!inviteCode || inviteCode.trim().length === 0) {
+                  Alert.alert('Error', 'Invite code is required to connect');
+                  return;
+                }
+                handleConnectToAddress(qrData.ip, qrData.port, qrData.name, inviteCode.trim());
+              },
+            },
+          ],
+          'plain-text'
+        );
+      } else {
+        // Ask user if they want to connect immediately
+        Alert.alert(
+          'Connect to Frame?',
+          `Connect to "${qrData.name}" at ${qrData.ip}:${qrData.port}?`,
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Connect',
+              onPress: () => handleConnectToAddress(qrData.ip, qrData.port, qrData.name),
+            },
+          ]
+        );
+      }
     } catch (error) {
       Alert.alert('Error', 'Failed to parse QR code. Please try scanning again or enter the address manually.');
     }
   };
 
-  const handleConnectToAddress = async (address: string, port: number, deviceName?: string) => {
+  const handleConnectToAddress = async (address: string, port: number, deviceName?: string, inviteCode?: string) => {
     setIsLoading(true);
     try {
       // Initialize P2P service if not already
@@ -101,6 +124,13 @@ export function ConnectScreen() {
       if (!connectionInfo) {
         Alert.alert('Error', 'Failed to initialize connection service');
         return;
+      }
+
+      // Validate invite code if provided
+      // In a real implementation, this would verify the code with the remote device
+      if (inviteCode) {
+        // TODO: Add actual invite code validation logic
+        console.log('Connecting with invite code:', inviteCode);
       }
 
       // Register the peer (in a real implementation, this would involve handshaking)
@@ -114,7 +144,9 @@ export function ConnectScreen() {
 
       Alert.alert(
         'Connection Initiated',
-        `Attempting to connect to ${address}:${port}. The device owner will need to approve your connection request.`,
+        inviteCode
+          ? `Connecting to ${address}:${port} with invite code. The device owner will receive your request.`
+          : `Attempting to connect to ${address}:${port}. The device owner will need to approve your connection request.`,
         [{ text: 'OK' }]
       );
       setManualAddress('');
@@ -207,6 +239,35 @@ export function ConnectScreen() {
           />
         </View>
       </Card>
+
+      {/* Connection Status */}
+      {connectedDevices.length > 0 && (
+        <Card>
+          <Text style={styles.cardTitle}>Connection Status</Text>
+          {connectedDevices.map((device) => (
+            <View key={device.id} style={styles.connectionStatusItem}>
+              <ConnectionStatusIndicator
+                status="connected"
+                deviceName={device.name}
+              />
+            </View>
+          ))}
+        </Card>
+      )}
+
+      {pendingConnections.length > 0 && (
+        <Card>
+          <Text style={styles.cardTitle}>Pending Connections</Text>
+          {pendingConnections.map((conn) => (
+            <View key={conn.id} style={styles.connectionStatusItem}>
+              <ConnectionStatusIndicator
+                status="connecting"
+                deviceName={conn.deviceName}
+              />
+            </View>
+          ))}
+        </Card>
+      )}
 
       {/* QR Code for Frame Mode */}
       {appMode === 'frame' && networkStatus.isConnected && deviceInfo && (
@@ -440,5 +501,8 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.xs,
     color: COLORS.text,
     fontWeight: 'bold',
+  },
+  connectionStatusItem: {
+    marginBottom: SPACING.sm,
   },
 });

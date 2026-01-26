@@ -19,3 +19,4 @@ export { MediaViewer } from './MediaViewer';
 export { SlideshowOverlay, SlideshowOverlayCompact } from './SlideshowOverlay';
 export { LiveMessageOverlay } from './LiveMessageOverlay';
 export { VideoPlayer } from './VideoPlayer';
+export { ConnectionStatusIndicator, type ConnectionStatus } from './ConnectionStatusIndicator';
