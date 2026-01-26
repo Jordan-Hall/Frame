@@ -131,7 +131,7 @@
 - [ ] Background sync
 
 ### Storage
-- [ ] Storage usage analytics
+- [x] Storage usage analytics
 - [ ] Automatic cleanup old photos
 - [ ] External storage support (SD card)
 - [ ] Cloud storage integration
@@ -237,6 +237,7 @@
 - Advanced video player with controls
 - Deep linking (frame:// and universal links)
 - Connection history screen
+- Storage analytics with detailed breakdown
 
 ### In Progress (🚧)
 - QR + invite code validation
@@ -282,10 +283,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 38
+**Completed**: 39
 **In Progress**: 0
-**Planned**: 62+
+**Planned**: 61+
 
-**Completion Rate**: ~38%
+**Completion Rate**: ~39%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 3-5 weeks
