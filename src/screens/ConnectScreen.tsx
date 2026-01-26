@@ -235,6 +235,14 @@ export function ConnectScreen() {
               style={styles.scanButton}
             />
 
+            <Button
+              title="Enter Invite Code"
+              onPress={() => navigation.navigate('EnterInviteCode')}
+              variant="secondary"
+              icon={<Ionicons name="key-outline" size={20} color={COLORS.text} />}
+              style={styles.scanButton}
+            />
+
             <View style={styles.divider}>
               <View style={styles.dividerLine} />
               <Text style={styles.dividerText}>OR</Text>

@@ -3,16 +3,16 @@
 ## 🎯 Priority: Critical (Immediate)
 
 ### Connection & Pairing
-- [ ] Fix connection approval notifications (popup when someone tries to connect)
-- [ ] Integrate Enter Invite Code screen into navigation
-- [ ] Add "Enter Code" button in ConnectScreen
+- [x] Fix connection approval notifications (popup when someone tries to connect)
+- [x] Integrate Enter Invite Code screen into navigation
+- [x] Add "Enter Code" button in ConnectScreen
 - [ ] QR code + invite code requirement for pairing
 - [ ] Test end-to-end pairing flow
 - [ ] Connection status indicators
 
 ### Android UI
-- [ ] Fix tab bar positioning above Android navigation buttons
-- [ ] Add SafeAreaView for proper insets
+- [x] Fix tab bar positioning above Android navigation buttons
+- [x] Add SafeAreaView for proper insets
 - [ ] Test on different Android screen sizes
 
 ## 🚀 Priority: High (Next Week)
@@ -220,12 +220,13 @@
 - Private album
 - Backup/restore
 - Live messages with text-to-speech
+- Connection approval notifications
+- Enter invite code screen
+- Android tab bar with SafeAreaView
 
 ### In Progress (🚧)
-- Connection approval notifications
-- QR + invite code integration
-- Android UI fixes
-- Enter invite code screen integration
+- QR + invite code validation
+- End-to-end pairing flow testing
 
 ### Planned (📋)
 - Photo editing
@@ -237,15 +238,15 @@
 
 ## 🎯 Current Sprint (This Week)
 
-1. **Fix connection approval flow** ⏳
-   - Show notification when someone tries to connect
-   - Approve/reject UI
-   - Connection status indicators
+1. **Fix connection approval flow** ✅
+   - Show notification when someone tries to connect ✅
+   - Approve/reject UI ✅
+   - Connection status indicators (pending)
 
-2. **Complete QR/Invite code integration** ⏳
-   - Add Enter Invite Code to navigation
-   - QR scan requires invite code
-   - Test complete pairing flow
+2. **Complete QR/Invite code integration** 🚧
+   - Add Enter Invite Code to navigation ✅
+   - QR scan requires invite code (pending)
+   - Test complete pairing flow (pending)
 
 3. **Live messages during slideshow** ✅
    - QR code for message sending ✅
@@ -253,10 +254,10 @@
    - Text-to-speech integration ✅
    - Sequential message queue ✅
 
-4. **Android UI polish** ⏳
-   - Fix tab bar insets
-   - SafeAreaView implementation
-   - Test on multiple devices
+4. **Android UI polish** ✅
+   - Fix tab bar insets ✅
+   - SafeAreaView implementation ✅
+   - Test on multiple devices (pending)
 
 5. **Trash management UI** 📋
    - Trash view screen
@@ -267,10 +268,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 26
-**In Progress**: 4
-**Planned**: 70+
+**Completed**: 29
+**In Progress**: 2
+**Planned**: 69+
 
-**Completion Rate**: ~26%
+**Completion Rate**: ~29%
 **Target for 1.0**: ~60% (Core features + Polish)
-**Estimated Time to 1.0**: 4-6 weeks
+**Estimated Time to 1.0**: 3-5 weeks

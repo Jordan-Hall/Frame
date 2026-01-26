@@ -7,11 +7,15 @@ import { AppNavigator } from './src/navigation';
 import { useAppStore } from './src/store/useAppStore';
 import { ThemeProvider } from './src/contexts/ThemeContext';
 import { initializeMediaStorage } from './src/services/mediaStorageService';
+import { useConnectionNotifications } from './src/hooks/useConnectionNotifications';
 import { COLORS } from './src/constants';
 
 function AppContent() {
   const { isInitialized, loadFromStorage } = useAppStore();
   const [isLoading, setIsLoading] = useState(true);
+
+  // Monitor connection requests and show approval notifications
+  useConnectionNotifications();
 
   useEffect(() => {
     const initialize = async () => {

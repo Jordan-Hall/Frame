@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { RootStackParamList, MainTabParamList } from '../types';
@@ -30,11 +31,14 @@ import {
   WebUploadScreen,
   SendMessageScreen,
 } from '../screens';
+import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 function MainTabs() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -65,9 +69,9 @@ function MainTabs() {
         tabBarStyle: {
           backgroundColor: COLORS.cardBackground,
           borderTopColor: COLORS.border,
-          paddingBottom: Platform.OS === 'ios' ? 20 : 8,
+          paddingBottom: Platform.OS === 'ios' ? Math.max(insets.bottom, 20) : Math.max(insets.bottom, 8),
           paddingTop: 8,
-          height: Platform.OS === 'ios' ? 85 : 65,
+          height: Platform.OS === 'ios' ? 85 : 65 + insets.bottom,
         },
         tabBarLabelStyle: {
           fontSize: 12,
@@ -132,6 +136,7 @@ export function AppNavigator() {
         <Stack.Screen name="GestureSettings" component={GestureSettingsScreen} />
         <Stack.Screen name="ScheduleSettings" component={ScheduleSettingsScreen} />
         <Stack.Screen name="InviteCode" component={InviteCodeScreen} />
+        <Stack.Screen name="EnterInviteCode" component={EnterInviteCodeScreen} />
         <Stack.Screen name="PrivacySettings" component={PrivacySettingsScreen} />
         <Stack.Screen name="PrivateAlbum" component={PrivateAlbumScreen} />
         <Stack.Screen
