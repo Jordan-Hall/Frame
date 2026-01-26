@@ -204,6 +204,16 @@ export function HomeScreen() {
             </View>
             <Text style={styles.quickActionLabel}>Settings</Text>
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickAction}
+            onPress={() => navigation.navigate('Memories')}
+          >
+            <View style={[styles.quickActionIcon, { backgroundColor: '#FFD93D' }]}>
+              <Ionicons name="time" size={24} color="#000" />
+            </View>
+            <Text style={styles.quickActionLabel}>Memories</Text>
+          </TouchableOpacity>
         </View>
       </View>
 

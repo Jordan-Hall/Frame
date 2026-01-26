@@ -287,6 +287,7 @@ export type RootStackParamList = {
   Statistics: undefined;
   ConnectionHistory: undefined;
   Storage: undefined;
+  Memories: undefined;
 };
 
 export type MainTabParamList = {
