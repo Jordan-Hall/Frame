@@ -34,3 +34,6 @@ export { NotificationsScreen } from './NotificationsScreen';
 export { ActivityFeedScreen } from './ActivityFeedScreen';
 export { ThemeCustomizationScreen } from './ThemeCustomizationScreen';
 export { EditMetadataScreen } from './EditMetadataScreen';
+export { PrivacyPolicyScreen } from './PrivacyPolicyScreen';
+export { TermsOfServiceScreen } from './TermsOfServiceScreen';
+export { FAQScreen } from './FAQScreen';

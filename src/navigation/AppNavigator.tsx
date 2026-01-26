@@ -46,6 +46,9 @@ import {
   ActivityFeedScreen,
   ThemeCustomizationScreen,
   EditMetadataScreen,
+  PrivacyPolicyScreen,
+  TermsOfServiceScreen,
+  FAQScreen,
 } from '../screens';
 import { EnterInviteCodeScreen } from '../screens/EnterInviteCodeScreen';
 
@@ -193,6 +196,9 @@ export function AppNavigator() {
         <Stack.Screen name="ActivityFeed" component={ActivityFeedScreen} />
         <Stack.Screen name="ThemeCustomization" component={ThemeCustomizationScreen} />
         <Stack.Screen name="EditMetadata" component={EditMetadataScreen} />
+        <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
+        <Stack.Screen name="TermsOfService" component={TermsOfServiceScreen} />
+        <Stack.Screen name="FAQ" component={FAQScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

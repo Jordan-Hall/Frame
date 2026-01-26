@@ -292,6 +292,9 @@ export type RootStackParamList = {
   ActivityFeed: undefined;
   ThemeCustomization: undefined;
   EditMetadata: { mediaId: string; albumId: string };
+  PrivacyPolicy: undefined;
+  TermsOfService: undefined;
+  FAQ: undefined;
 };
 
 export type MainTabParamList = {

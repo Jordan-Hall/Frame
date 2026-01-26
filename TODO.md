@@ -100,10 +100,10 @@
 ### Social Features
 - [ ] Photo comments/threads
 - [ ] Like photos (vs reactions)
-- [ ] Share individual photos
+- [x] Share individual photos
 - [ ] Create shared albums
-- [ ] Activity feed
-- [ ] Notifications for new photos
+- [x] Activity feed
+- [x] Notifications for new photos
 
 ### Media Features
 - [ ] Photo slideshow generator (export video)
@@ -162,12 +162,12 @@
 - [ ] Screenshots and promo materials
 - [ ] App icon variations
 - [ ] Store descriptions
-- [ ] Privacy policy page
-- [ ] Terms of service
+- [x] Privacy policy page
+- [x] Terms of service
 
 ### Documentation
 - [ ] User manual
-- [ ] FAQ section
+- [x] FAQ section
 - [ ] Troubleshooting guide
 - [ ] Video tutorials
 - [ ] API documentation (for developers)
@@ -249,6 +249,11 @@
 - Photo filters and adjustments UI (partial - needs libraries for full implementation)
 - Haptic feedback service with integration into Button component
 - Automatic storage cleanup service with retention policies
+- Privacy Policy screen with comprehensive policy
+- Terms of Service screen with open source spirit
+- Photo sharing (already existed, marked complete)
+- Activity feed (already existed, marked complete)
+- Notifications for new photos (already existed, marked complete)
 
 ### In Progress (🚧)
 - None
@@ -286,10 +291,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 50
+**Completed**: 56
 **In Progress**: 0
-**Planned**: 50+
+**Planned**: 44+
 
-**Completion Rate**: ~50%
+**Completion Rate**: ~56%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 3-5 weeks

@@ -132,20 +132,29 @@ export function AboutScreen() {
           <Text style={styles.sectionTitle}>Resources</Text>
           <View style={styles.linksCard}>
             <TVFocusable
-              onPress={() => handleOpenLink('https://example.com/privacy')}
+              onPress={() => navigation.navigate('PrivacyPolicy')}
               style={styles.linkRow}
             >
-              <Ionicons name="document-text-outline" size={20} color={COLORS.text} />
+              <Ionicons name="shield-checkmark-outline" size={20} color={COLORS.text} />
               <Text style={styles.linkText}>Privacy Policy</Text>
               <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
             </TVFocusable>
 
             <TVFocusable
-              onPress={() => handleOpenLink('https://example.com/terms')}
+              onPress={() => navigation.navigate('TermsOfService')}
               style={styles.linkRow}
             >
-              <Ionicons name="document-outline" size={20} color={COLORS.text} />
+              <Ionicons name="document-text-outline" size={20} color={COLORS.text} />
               <Text style={styles.linkText}>Terms of Service</Text>
+              <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
+            </TVFocusable>
+
+            <TVFocusable
+              onPress={() => navigation.navigate('FAQ')}
+              style={styles.linkRow}
+            >
+              <Ionicons name="help-circle-outline" size={20} color={COLORS.text} />
+              <Text style={styles.linkText}>FAQ</Text>
               <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
             </TVFocusable>
 
