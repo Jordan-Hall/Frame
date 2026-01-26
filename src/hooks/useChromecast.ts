@@ -24,7 +24,7 @@ interface UseChromecastReturn {
   isAvailable: boolean;
   isConnected: boolean;
   deviceName: string | null;
-  castState: CastState | null;
+  castState: any;
   showCastDialog: () => Promise<void>;
   showExpandedControls: () => Promise<void>;
   castPhoto: (photo: MediaItem, albumName?: string) => Promise<void>;
@@ -123,7 +123,7 @@ export function useChromecast(): UseChromecastReturn {
     try {
       // Use the cast session's end method if available
       if (castSession) {
-        await (castSession as CastSession & { end?: () => Promise<void> }).end?.();
+        await (castSession as any)?.end?.();
       }
     } catch (error) {
       console.error('Failed to end session:', error);

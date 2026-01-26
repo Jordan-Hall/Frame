@@ -87,13 +87,14 @@ export const Video = forwardRef<VideoRef, VideoProps>(
       return () => clearInterval(interval);
     }, [player, onPlaybackStatusUpdate]);
 
+    // Map resizeMode to valid contentFit values (expo-video doesn't support "stretch")
+    const contentFit = resizeMode === 'stretch' ? 'cover' : resizeMode;
+
     return (
       <VideoView
         player={player}
         style={style}
-        contentFit={resizeMode}
-        allowsFullscreen
-        allowsPictureInPicture
+        contentFit={contentFit}
       />
     );
   }
