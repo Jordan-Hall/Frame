@@ -194,3 +194,14 @@ export {
   SoundPatterns,
   SoundEffect,
 } from './soundEffectsService';
+
+// Image Cache
+export {
+  initializeImageCache,
+  getCachedImage,
+  getCachedThumbnail,
+  preloadImages,
+  preloadThumbnails,
+  clearImageCache,
+  getCacheStats,
+} from './imageCacheService';

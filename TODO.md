@@ -123,11 +123,11 @@
 ## 🔧 Technical Improvements
 
 ### Performance
-- [ ] Image lazy loading
-- [ ] Thumbnail caching
-- [ ] Memory optimization
+- [x] Image lazy loading with useLazyImage hook
+- [x] Thumbnail caching with automatic generation
+- [x] Memory optimization with in-memory and disk caching
 - [ ] Battery optimization for always-on mode
-- [ ] Prefetch next photos
+- [x] Prefetch next photos (preloadImages/preloadThumbnails)
 - [ ] Background sync
 
 ### Storage
@@ -264,6 +264,11 @@
 - Sound effects service with stub implementation (ready for audio files)
 - Sound effects integrated into Button component
 - Sound effects automatically enabled/disabled based on accessibility settings
+- Image caching service with memory and disk cache
+- Thumbnail generation and caching
+- Lazy loading hooks (useCachedImage, useLazyImage)
+- Automatic cache cleanup and size management
+- Image preloading for better performance
 
 ### In Progress (🚧)
 - None
@@ -301,10 +306,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 61
+**Completed**: 64
 **In Progress**: 0
-**Planned**: 39+
+**Planned**: 36+
 
-**Completion Rate**: ~61%
+**Completion Rate**: ~64%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 2-4 weeks

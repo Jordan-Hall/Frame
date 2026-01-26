@@ -9,6 +9,7 @@ import { ThemeProvider } from './src/contexts/ThemeContext';
 import { AccessibilityProvider } from './src/contexts/AccessibilityContext';
 import { initializeMediaStorage } from './src/services/mediaStorageService';
 import { initializeSoundEffects, setSoundEffectsEnabled } from './src/services/soundEffectsService';
+import { initializeImageCache } from './src/services/imageCacheService';
 import { setHapticsEnabled } from './src/services/hapticsService';
 import { useConnectionNotifications } from './src/hooks/useConnectionNotifications';
 import { useDeepLinking } from './src/hooks/useDeepLinking';
@@ -29,6 +30,8 @@ function AppContent() {
       try {
         // Initialize media storage directories
         await initializeMediaStorage();
+        // Initialize image cache
+        await initializeImageCache();
         // Load app data from storage
         await loadFromStorage();
       } catch (error) {
