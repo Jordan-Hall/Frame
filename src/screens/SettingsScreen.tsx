@@ -200,6 +200,13 @@ export function SettingsScreen() {
               onPress={() => navigation.navigate('WebUpload')}
             />
             <SettingsItem
+              label="Live Messages"
+              description="Let others send messages to the frame"
+              icon="chatbubbles-outline"
+              type="navigation"
+              onPress={() => navigation.navigate('SendMessage')}
+            />
+            <SettingsItem
               label="Friends"
               value={`${connectedDevices.length} connected`}
               icon="people-outline"

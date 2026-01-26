@@ -19,10 +19,11 @@
 
 ### Slideshow Features
 - [x] Redesigned controls (less intrusive)
-- [ ] **NEW: Live messages during slideshow** (scan QR to send message that appears on screen)
-- [ ] QR code overlay for message sending
-- [ ] Message notification system
-- [ ] Message display animations
+- [x] **Live messages during slideshow** (scan QR to send message that appears on screen)
+- [x] QR code overlay for message sending
+- [x] Message display animations (fade + slide)
+- [x] Text-to-speech for messages
+- [x] Message queue system (sequential display)
 - [ ] Zoom and pan controls for photos
 - [ ] Better video controls
 
@@ -218,12 +219,12 @@
 - App lock and biometric auth
 - Private album
 - Backup/restore
+- Live messages with text-to-speech
 
 ### In Progress (🚧)
 - Connection approval notifications
 - QR + invite code integration
 - Android UI fixes
-- Live messages during slideshow
 - Enter invite code screen integration
 
 ### Planned (📋)
@@ -246,10 +247,11 @@
    - QR scan requires invite code
    - Test complete pairing flow
 
-3. **Live messages during slideshow** 🆕
-   - QR code for message sending
-   - Message overlay during slideshow
-   - Notification system
+3. **Live messages during slideshow** ✅
+   - QR code for message sending ✅
+   - Message overlay during slideshow ✅
+   - Text-to-speech integration ✅
+   - Sequential message queue ✅
 
 4. **Android UI polish** ⏳
    - Fix tab bar insets
@@ -265,10 +267,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 25
-**In Progress**: 5
+**Completed**: 26
+**In Progress**: 4
 **Planned**: 70+
 
-**Completion Rate**: ~25%
+**Completion Rate**: ~26%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 4-6 weeks

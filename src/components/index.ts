@@ -17,3 +17,4 @@ export { CaptionOverlay } from './CaptionOverlay';
 export { PhotoInfoOverlay } from './PhotoInfoOverlay';
 export { MediaViewer } from './MediaViewer';
 export { SlideshowOverlay, SlideshowOverlayCompact } from './SlideshowOverlay';
+export { LiveMessageOverlay } from './LiveMessageOverlay';

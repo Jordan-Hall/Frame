@@ -131,3 +131,16 @@ export {
   getServerUrl,
   generateWebUploadQR,
 } from './webServerService';
+
+// Live Messages
+export {
+  sendLiveMessage,
+  subscribeToMessages,
+  isSpeechAvailable,
+  stopSpeaking,
+  getActiveMessages,
+  clearAllMessages,
+  generateMessageQRData,
+  parseMessageQRData,
+  generateMessageWebInterface,
+} from './liveMessageService';

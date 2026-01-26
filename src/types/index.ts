@@ -275,6 +275,7 @@ export type RootStackParamList = {
   Friends: undefined;
   FrameProfile: undefined;
   WebUpload: undefined;
+  SendMessage: undefined;
 };
 
 export type MainTabParamList = {
@@ -298,11 +299,21 @@ export interface CloudAccount {
 // Notification types
 export interface FrameNotification {
   id: string;
-  type: 'new_photo' | 'new_connection' | 'reaction' | 'system';
+  type: 'new_photo' | 'new_connection' | 'reaction' | 'system' | 'live_message';
   title: string;
   message: string;
   mediaId?: string;
-  senderId?: string;
   createdAt: number;
   read: boolean;
+}
+
+export interface LiveMessage {
+  id: string;
+  senderName: string;
+  senderDeviceId?: string;
+  message: string;
+  timestamp: number;
+  expiresAt: number;
+  readAloud?: boolean;
+  emoji?: string;
 }

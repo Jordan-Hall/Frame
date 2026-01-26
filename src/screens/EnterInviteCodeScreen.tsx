@@ -62,12 +62,10 @@ export function EnterInviteCodeScreen() {
 
       // Add as pending connection
       addPendingConnection({
-        id: Date.now().toString(),
         deviceId: codeData.deviceId || 'unknown',
         deviceName: codeData.deviceName || 'Frame Device',
         type: 'wifi',
         address: '',
-        requestedAt: Date.now(),
       });
 
       Alert.alert(

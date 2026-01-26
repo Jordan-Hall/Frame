@@ -24,11 +24,14 @@ import {
   WeatherOverlay,
   CaptionOverlay,
   PhotoInfoOverlay,
+  LiveMessageOverlay,
 } from '../components';
 import { useSlideshow } from '../hooks/useSlideshow';
 import { useTVDetection, useTVRemoteHandler, TV_EVENT_TYPES } from '../hooks/useTVDetection';
 import { useChromecast } from '../hooks/useChromecast';
 import { useGestures } from '../hooks/useGestures';
+import { subscribeToMessages } from '../services';
+import { LiveMessage } from '../types';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteType = RouteProp<RootStackParamList, 'Slideshow'>;
@@ -80,6 +83,7 @@ export function SlideshowScreen() {
   const [showControls, setShowControls] = useState(true);
   const [showInfoOverlay, setShowInfoOverlay] = useState(false);
   const [previousMediaState, setPreviousMediaState] = useState(currentMedia);
+  const [currentLiveMessage, setCurrentLiveMessage] = useState<LiveMessage | null>(null);
 
   // Handle gesture actions
   const handleGestureAction = useCallback((action: GestureAction) => {
@@ -153,6 +157,14 @@ export function SlideshowScreen() {
       return () => clearTimeout(timer);
     }
   }, [isPlaying, showControls, slideshowSettings.autoHideOverlays, slideshowSettings.overlayTimeout]);
+
+  // Subscribe to live messages
+  useEffect(() => {
+    const unsubscribe = subscribeToMessages((message) => {
+      setCurrentLiveMessage(message);
+    });
+    return () => unsubscribe();
+  }, []);
 
   // Set current album and start playing when screen loads
   useEffect(() => {
@@ -369,6 +381,16 @@ export function SlideshowScreen() {
               </Text>
             </View>
             <View style={styles.topBarRight}>
+              {/* Messages button */}
+              <TouchableOpacity
+                onPress={() => {
+                  pause();
+                  navigation.navigate('SendMessage');
+                }}
+                style={styles.iconButton}
+              >
+                <Ionicons name="chatbubbles-outline" size={26} color={colors.text} />
+              </TouchableOpacity>
               {/* Info button */}
               <TouchableOpacity
                 onPress={() => setShowInfoOverlay(true)}
@@ -442,6 +464,12 @@ export function SlideshowScreen() {
         onAddReaction={handleAddReaction}
         onDeleteReaction={handleRemoveReaction}
         currentUserId={deviceInfo?.id}
+      />
+
+      {/* Live Message Overlay */}
+      <LiveMessageOverlay
+        message={currentLiveMessage}
+        onExpire={() => setCurrentLiveMessage(null)}
       />
     </View>
   );

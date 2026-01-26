@@ -28,6 +28,7 @@ import {
   FrameProfileScreen,
   AboutScreen,
   WebUploadScreen,
+  SendMessageScreen,
 } from '../screens';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -145,6 +146,7 @@ export function AppNavigator() {
         <Stack.Screen name="FrameProfile" component={FrameProfileScreen} />
         <Stack.Screen name="About" component={AboutScreen} />
         <Stack.Screen name="WebUpload" component={WebUploadScreen} />
+        <Stack.Screen name="SendMessage" component={SendMessageScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
