@@ -11,7 +11,6 @@ import { Platform } from 'react-native';
 import httpBridge from 'react-native-http-bridge-refurbished';
 import { getLocalIpAddress } from '../utils/network';
 import { copyMediaToStorage, copyThumbnailToStorage } from './mediaStorageService';
-import * as FileSystem from 'expo-file-system';
 import { v4 as uuidv4 } from 'uuid';
 
 const SERVER_PORT = 8765;

@@ -135,8 +135,8 @@ The Live Messaging feature allows people to send real-time messages to the frame
 
 ## Future Enhancements
 
-- [ ] Integrate with web server service for actual message sending
-- [ ] Add WebSocket support for real-time delivery
+- [x] ~~Integrate with web server service for actual message sending~~ **DONE**
+- [x] ~~Add actual server implementation for real-time delivery~~ **DONE** (using long-polling)
 - [ ] Message history and reply functionality
 - [ ] Custom display duration per message
 - [ ] More emoji options
@@ -211,6 +211,32 @@ function parseMessageQRData(qrString: string): {
 
 ## Known Issues
 
-- Web interface HTML is generated but not yet connected to actual server
-- Requires integration with webServerService for production use
-- QR data currently uses placeholder URLs
+- ~~Web interface HTML is generated but not yet connected to actual server~~ **FIXED**
+- ~~Requires integration with webServerService for production use~~ **FIXED**
+- ~~QR data currently uses placeholder URLs~~ **FIXED**
+
+## Recent Updates
+
+### Local P2P Server Implementation (Completed)
+
+The live messaging system now uses a fully local P2P HTTP server:
+
+**New Files:**
+- `src/services/localP2PServer.ts` - Full HTTP server implementation with:
+  - `/live` endpoint - Beautiful web interface for sending messages
+  - `/api/message` - API endpoint for message submission
+  - `/api/poll` - Long-polling endpoint for real-time updates
+  - No internet required - 100% local network
+
+**Updated liveMessageService.ts:**
+- `initializeLiveMessaging()` - Starts the local P2P server with message callback
+- `stopLiveMessaging()` - Stops the server when not needed
+- `getLiveMessagingUrl()` - Returns the actual server URL (e.g., `http://192.168.1.100:8765`)
+- `generateMessageQRData()` - Now includes actual server URL
+
+**Updated SendMessageScreen.tsx:**
+- Automatically starts server when screen is shown
+- Displays actual server URL below QR code
+- Shows LIVE badge when server is running
+- Privacy badge showing 100% local messaging
+- Error handling with retry option

@@ -8,6 +8,7 @@ import {
   FlatList,
   Image,
   Dimensions,
+  ActivityIndicator,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -24,6 +25,7 @@ import {
   getBiometricTypeName,
   checkAuthenticationCapabilities,
 } from '../services';
+import { pickMedia } from '../utils/photos';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -39,10 +41,12 @@ export function PrivateAlbumScreen() {
     getPrivatePhotos,
     getPrivateAlbum,
     moveFromPrivateAlbum,
+    addToPrivateAlbum,
     albums,
   } = useAppStore();
 
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const [isAddingPhotos, setIsAddingPhotos] = useState(false);
   const [showPinInput, setShowPinInput] = useState(false);
   const [pin, setPin] = useState('');
   const [selectedMedia, setSelectedMedia] = useState<string[]>([]);
@@ -104,6 +108,24 @@ export function PrivateAlbumScreen() {
   const handleLock = () => {
     setPrivateAlbumUnlocked(false);
     navigation.goBack();
+  };
+
+  const handleAddPhotos = async () => {
+    setIsAddingPhotos(true);
+    try {
+      const media = await pickMedia();
+      if (media.length > 0) {
+        addToPrivateAlbum(media);
+        Alert.alert(
+          'Added to Private',
+          `${media.length} ${media.length === 1 ? 'item' : 'items'} added to your private album.`
+        );
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to add photos. Please try again.');
+    } finally {
+      setIsAddingPhotos(false);
+    }
   };
 
   const toggleSelection = (mediaId: string) => {
@@ -283,11 +305,33 @@ export function PrivateAlbumScreen() {
         }
       />
 
+      {/* Quick Actions */}
+      {!isSelectionMode && (
+        <View style={styles.quickActions}>
+          <TouchableOpacity
+            style={styles.addPhotosButton}
+            onPress={handleAddPhotos}
+            disabled={isAddingPhotos}
+          >
+            {isAddingPhotos ? (
+              <ActivityIndicator size="small" color={COLORS.text} />
+            ) : (
+              <Ionicons name="add-circle" size={24} color={COLORS.primary} />
+            )}
+            <Text style={styles.addPhotosText}>
+              {isAddingPhotos ? 'Adding...' : 'Add Photos & Videos'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {privatePhotos.length === 0 ? (
         <EmptyState
           icon="eye-off-outline"
           title="No Private Photos"
-          message="Long press on any photo in an album and select 'Move to Private' to add photos here."
+          message="Tap 'Add Photos & Videos' above to add media directly, or long press on any photo in an album and select 'Move to Private'."
+          actionLabel="Add Photos"
+          onAction={handleAddPhotos}
         />
       ) : (
         <>
@@ -476,6 +520,27 @@ const styles = StyleSheet.create({
   },
   selectionActionText: {
     fontSize: FONT_SIZES.sm,
+    color: COLORS.text,
+    fontWeight: '600',
+  },
+  quickActions: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  addPhotosButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.cardBackground,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    borderRadius: BORDER_RADIUS.md,
+    gap: SPACING.sm,
+  },
+  addPhotosText: {
+    fontSize: FONT_SIZES.md,
     color: COLORS.text,
     fontWeight: '600',
   },

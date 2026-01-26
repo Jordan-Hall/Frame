@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as Network from 'expo-network';
 import * as Device from 'expo-device';
 import { v4 as uuidv4 } from 'uuid';
@@ -22,6 +23,9 @@ export async function getDeviceInfo(): Promise<DeviceInfo> {
 }
 
 export function getConnectionUrl(ipAddress: string, port: number): string {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    return window.location.origin;
+  }
   return `http://${ipAddress}:${port}`;
 }
 

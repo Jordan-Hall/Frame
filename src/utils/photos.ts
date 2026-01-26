@@ -7,8 +7,9 @@ import { copyMediaToStorage, copyThumbnailToStorage, isPermanentUri } from '../s
 
 export async function requestMediaPermissions(): Promise<boolean> {
   try {
-    const { status } = await MediaLibrary.requestPermissionsAsync();
-    return status === 'granted';
+    // Pass false to avoid requesting AUDIO permission on Android
+    const { status, accessPrivileges } = await MediaLibrary.requestPermissionsAsync(false);
+    return status === 'granted' || accessPrivileges === 'limited';
   } catch (error) {
     console.warn('Media library permissions not available:', error);
     // This can happen in Expo Go on Android due to permission restrictions

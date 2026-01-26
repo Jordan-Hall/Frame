@@ -25,10 +25,10 @@ import {
   State,
 } from 'react-native-gesture-handler';
 import { useAppStore } from '../store/useAppStore';
-import { RootStackParamList, MediaItem } from '../types';
+import { RootStackParamList, MediaItem, MediaDisplaySettings } from '../types';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants';
 import { useTVDetection } from '../hooks/useTVDetection';
-import { TVFocusable } from '../components';
+import { TVFocusable, DisplaySettingsEditor } from '../components';
 import { Video, ResizeMode, VideoRef } from '../components/PlatformVideo';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -53,6 +53,7 @@ export function MediaDetailScreen() {
     updateCaption,
     removeMediaFromAlbum,
     moveToPrivateAlbum,
+    updatePhotoInAlbum,
     deviceInfo,
   } = useAppStore();
 
@@ -64,6 +65,7 @@ export function MediaDetailScreen() {
   const [showControls, setShowControls] = useState(true);
   const [showReactions, setShowReactions] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  const [showDisplaySettings, setShowDisplaySettings] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(
     visiblePhotos.findIndex((p) => p.id === mediaId) ?? 0
   );
@@ -293,9 +295,13 @@ export function MediaDetailScreen() {
   const handleShare = useCallback(async () => {
     if (!currentMedia) return;
     try {
+      const shareMessage = currentMedia.caption
+        ? `${currentMedia.caption}\n\nShared from Frame`
+        : 'Shared from Frame';
       await Share.share({
         url: currentMedia.uri,
-        message: currentMedia.caption || 'Shared from Frame',
+        message: shareMessage,
+        title: 'Photo',
       });
     } catch (error) {
       console.error('Error sharing:', error);
@@ -585,6 +591,15 @@ export function MediaDetailScreen() {
               </TVFocusable>
             )}
 
+            {/* Display Settings - zoom, rotation, fit mode per image */}
+            <TVFocusable
+              onPress={() => setShowDisplaySettings(true)}
+              style={styles.actionButton}
+            >
+              <Ionicons name="settings-outline" size={24} color={COLORS.text} />
+              <Text style={styles.actionText}>Display</Text>
+            </TVFocusable>
+
             <TVFocusable
               onPress={() => navigation.navigate('EditMetadata', { mediaId: currentMedia.id, albumId })}
               style={styles.actionButton}
@@ -726,6 +741,18 @@ export function MediaDetailScreen() {
             </ScrollView>
           </View>
         </View>
+      )}
+
+      {/* Display Settings Editor */}
+      {currentMedia && (
+        <DisplaySettingsEditor
+          visible={showDisplaySettings}
+          media={currentMedia}
+          onClose={() => setShowDisplaySettings(false)}
+          onSave={(settings: MediaDisplaySettings) => {
+            updatePhotoInAlbum(albumId, currentMedia.id, { displaySettings: settings });
+          }}
+        />
       )}
     </GestureHandlerRootView>
   );

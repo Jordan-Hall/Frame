@@ -8,7 +8,7 @@ import {
   TouchableWithoutFeedback,
   Platform,
 } from 'react-native';
-import { MediaItem, SlideshowSettings, PhotoFitMode } from '../types';
+import { MediaItem, SlideshowSettings, PhotoFitMode, MediaDisplaySettings } from '../types';
 import { COLORS } from '../constants';
 import { Video, ResizeMode, VideoRef } from './PlatformVideo';
 
@@ -22,6 +22,19 @@ interface MediaViewerProps {
 }
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+// Default display settings
+const DEFAULT_DISPLAY_SETTINGS: MediaDisplaySettings = {
+  fitMode: 'contain',
+  rotation: 0,
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+  flipHorizontal: false,
+  flipVertical: false,
+  brightness: 1,
+  contrast: 1,
+};
 
 export function MediaViewer({
   currentMedia,
@@ -179,7 +192,11 @@ export function MediaViewer({
   };
 
   const getResizeMode = (): any => {
-    switch (settings.photoFit) {
+    // Use per-image settings if available, otherwise fall back to slideshow settings
+    const displaySettings = displayedMedia?.displaySettings;
+    const fitMode = displaySettings?.fitMode || settings.photoFit;
+    
+    switch (fitMode) {
       case 'cover':
         return ResizeMode.COVER;
       case 'fill':
@@ -189,6 +206,49 @@ export function MediaViewer({
       default:
         return ResizeMode.CONTAIN;
     }
+  };
+
+  // Get per-image display transform styles
+  const getDisplayTransformStyle = () => {
+    const ds = displayedMedia?.displaySettings || DEFAULT_DISPLAY_SETTINGS;
+    const transforms: any[] = [];
+    
+    // Rotation
+    if (ds.rotation !== 0) {
+      transforms.push({ rotate: `${ds.rotation}deg` });
+    }
+    
+    // Zoom/Scale
+    if (ds.zoom !== 1) {
+      transforms.push({ scale: ds.zoom });
+    }
+    
+    // Pan/Offset
+    if (ds.panX !== 0) {
+      transforms.push({ translateX: ds.panX * SCREEN_WIDTH * 0.3 });
+    }
+    if (ds.panY !== 0) {
+      transforms.push({ translateY: ds.panY * SCREEN_HEIGHT * 0.3 });
+    }
+    
+    // Flip
+    if (ds.flipHorizontal) {
+      transforms.push({ scaleX: -1 });
+    }
+    if (ds.flipVertical) {
+      transforms.push({ scaleY: -1 });
+    }
+    
+    return transforms.length > 0 ? { transform: transforms } : {};
+  };
+
+  // Get image filter styles (brightness/contrast via opacity workaround on RN)
+  const getFilterStyle = () => {
+    const ds = displayedMedia?.displaySettings || DEFAULT_DISPLAY_SETTINGS;
+    // Note: React Native doesn't support CSS filters natively
+    // Using opacity as a simple brightness approximation
+    const brightness = ds.brightness || 1;
+    return brightness !== 1 ? { opacity: Math.min(1, brightness) } : {};
   };
 
   const handleVideoStatus = (status: any) => {
@@ -228,8 +288,19 @@ export function MediaViewer({
           ) : (
             <Animated.Image
               source={{ uri: displayedMedia.uri }}
-              style={[styles.media, getKenBurnsStyle()]}
-              resizeMode={settings.photoFit === 'fill' ? 'stretch' : settings.photoFit === 'cover' ? 'cover' : 'contain'}
+              style={[
+                styles.media, 
+                getKenBurnsStyle(), 
+                getDisplayTransformStyle(),
+                getFilterStyle(),
+              ]}
+              resizeMode={
+                (displayedMedia.displaySettings?.fitMode || settings.photoFit) === 'fill' 
+                  ? 'stretch' 
+                  : (displayedMedia.displaySettings?.fitMode || settings.photoFit) === 'cover' 
+                    ? 'cover' 
+                    : 'contain'
+              }
             />
           )}
         </Animated.View>

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
 import { RootStackParamList } from '../types';
@@ -23,6 +24,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function HomeScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const insets = useSafeAreaInsets();
   const { isTV } = useTVDetection();
   const { colors } = useTheme();
   const { albums, frameState, deviceInfo, pendingConnections, setCurrentAlbum, moveAlbumToTrash } =
@@ -34,8 +36,8 @@ export function HomeScreen() {
 
   const currentAlbum = albums.find((a) => a.id === frameState.currentAlbumId);
 
-  // Create dynamic styles based on theme
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  // Create dynamic styles based on theme and safe area
+  const styles = useMemo(() => createStyles(colors, insets), [colors, insets]);
 
   useEffect(() => {
     checkNetworkConnectivity().then(setNetworkInfo);
@@ -260,14 +262,15 @@ export function HomeScreen() {
   );
 }
 
-const createStyles = (colors: any) => StyleSheet.create({
+const createStyles = (colors: any, insets: { top: number; bottom: number; left: number; right: number }) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
   },
   content: {
     padding: SPACING.md,
-    paddingTop: SPACING.xl,
+    paddingTop: Math.max(insets.top, SPACING.md) + SPACING.sm,
+    paddingBottom: Math.max(insets.bottom, SPACING.md),
   },
   statusCard: {
     marginBottom: SPACING.lg,

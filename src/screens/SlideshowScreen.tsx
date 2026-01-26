@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback , useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,13 +7,14 @@ import {
   StatusBar,
   Platform,
   BackHandler,
+  Pressable,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store/useAppStore';
-import { RootStackParamList, GestureAction } from '../types';
-import { COLORS, SPACING, FONT_SIZES } from '../constants';
+import { RootStackParamList, GestureAction, SlideshowWidget, WidgetType } from '../types';
+import { COLORS, SPACING, FONT_SIZES, DEFAULT_SLIDESHOW_SETTINGS } from '../constants';
 import { useTheme } from '../contexts/ThemeContext';
 import {
   Button,
@@ -25,6 +26,8 @@ import {
   CaptionOverlay,
   PhotoInfoOverlay,
   LiveMessageOverlay,
+  WidgetContainer,
+  WidgetEditor,
 } from '../components';
 import { useSlideshow } from '../hooks/useSlideshow';
 import { useTVDetection, useTVRemoteHandler, TV_EVENT_TYPES } from '../hooks/useTVDetection';
@@ -56,6 +59,7 @@ export function SlideshowScreen() {
     addReaction,
     removeReaction,
     updateLastInteraction,
+    updateSlideshowSettings,
   } = useAppStore();
   const album = albums.find((a) => a.id === albumId);
 
@@ -84,6 +88,16 @@ export function SlideshowScreen() {
   const [showInfoOverlay, setShowInfoOverlay] = useState(false);
   const [previousMediaState, setPreviousMediaState] = useState(currentMedia);
   const [currentLiveMessage, setCurrentLiveMessage] = useState<LiveMessage | null>(null);
+  const hasAutoPlayedRef = useRef(false);
+  
+  // Widget system state
+  const [widgets, setWidgets] = useState<SlideshowWidget[]>(
+    slideshowSettings.widgets || DEFAULT_SLIDESHOW_SETTINGS.widgets || []
+  );
+  const [editMode, setEditMode] = useState(false);
+  const [showWidgetEditor, setShowWidgetEditor] = useState(false);
+  const [selectedWidgetId, setSelectedWidgetId] = useState<string | undefined>();
+  const [longPressTimer, setLongPressTimer] = useState<NodeJS.Timeout | null>(null);
 
   // Handle gesture actions
   const handleGestureAction = useCallback((action: GestureAction) => {
@@ -131,8 +145,66 @@ export function SlideshowScreen() {
   const { panResponder } = useGestures({
     settings: gestureSettings,
     onAction: handleGestureAction,
-    enabled: !isTV && !showControls && !showInfoOverlay,
+    enabled: !isTV && !showControls && !showInfoOverlay && !editMode,
   });
+
+  // Widget management functions
+  const handleUpdateWidget = useCallback((updatedWidget: SlideshowWidget) => {
+    setWidgets(prev => prev.map(w => w.id === updatedWidget.id ? updatedWidget : w));
+  }, []);
+
+  const handleDeleteWidget = useCallback((widgetId: string) => {
+    setWidgets(prev => prev.filter(w => w.id !== widgetId));
+    if (selectedWidgetId === widgetId) {
+      setSelectedWidgetId(undefined);
+    }
+  }, [selectedWidgetId]);
+
+  const handleAddWidget = useCallback((type: WidgetType) => {
+    const newWidget: SlideshowWidget = {
+      id: `widget-${Date.now()}`,
+      type,
+      enabled: true,
+      x: 40,
+      y: 40,
+      width: 20,
+      height: 15,
+      settings: {},
+      opacity: 0.9,
+    };
+    setWidgets(prev => [...prev, newWidget]);
+    setSelectedWidgetId(newWidget.id);
+  }, []);
+
+  const handleSaveWidgets = useCallback(() => {
+    // Persist widgets to store
+    updateSlideshowSettings({ widgets });
+    setEditMode(false);
+    setShowWidgetEditor(false);
+    setSelectedWidgetId(undefined);
+    play(); // Resume slideshow
+  }, [widgets, updateSlideshowSettings, play]);
+
+  const handleLongPress = useCallback(() => {
+    if (!showControls && !editMode) {
+      setEditMode(true);
+      pause();
+    }
+  }, [showControls, editMode, pause]);
+
+  const handlePressIn = useCallback(() => {
+    if (!showControls && !editMode) {
+      const timer = setTimeout(handleLongPress, 800);
+      setLongPressTimer(timer);
+    }
+  }, [showControls, editMode, handleLongPress]);
+
+  const handlePressOut = useCallback(() => {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      setLongPressTimer(null);
+    }
+  }, [longPressTimer]);
 
   // Track previous media for transitions
   useEffect(() => {
@@ -169,6 +241,7 @@ export function SlideshowScreen() {
   // Set current album and start playing when screen loads
   useEffect(() => {
     setCurrentAlbum(albumId);
+    hasAutoPlayedRef.current = false;
     play();
     return () => {
       pause();
@@ -177,6 +250,14 @@ export function SlideshowScreen() {
       }
     };
   }, [albumId]);
+
+  // Ensure autoplay starts once media is available
+  useEffect(() => {
+    if (!hasAutoPlayedRef.current && totalMedia > 0) {
+      play();
+      hasAutoPlayedRef.current = true;
+    }
+  }, [totalMedia, play]);
 
   // Handle back button on Android
   useFocusEffect(
@@ -250,7 +331,11 @@ export function SlideshowScreen() {
     if (isCasting) {
       stopCasting();
     }
-    navigation.goBack();
+    // Navigate to Main tabs (album picker) instead of going back
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'Main' }],
+    });
   };
 
   const handleNext = () => {
@@ -321,41 +406,95 @@ export function SlideshowScreen() {
       <StatusBar hidden={!showControls} />
 
       {/* Main Media Viewer */}
-      <MediaViewer
-        currentMedia={currentMedia}
-        previousMedia={previousMediaState}
-        settings={slideshowSettings}
-        onTap={handleTap}
-        onVideoEnd={handleVideoEnd}
-        isPaused={!isPlaying}
+      <Pressable 
+        style={StyleSheet.absoluteFill}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+      >
+        <MediaViewer
+          currentMedia={currentMedia}
+          previousMedia={previousMediaState}
+          settings={slideshowSettings}
+          onTap={editMode ? () => {} : handleTap}
+          onVideoEnd={handleVideoEnd}
+          isPaused={!isPlaying || editMode}
+        />
+      </Pressable>
+
+      {/* Widget System - renders all widgets */}
+      {(!showControls || editMode) && (
+        <View style={StyleSheet.absoluteFill} pointerEvents={editMode ? 'auto' : 'none'}>
+          {widgets.map((widget) => (
+            <WidgetContainer
+              key={widget.id}
+              widget={widget}
+              editMode={editMode}
+              onUpdate={handleUpdateWidget}
+              onDelete={handleDeleteWidget}
+              onSelect={setSelectedWidgetId}
+              selected={selectedWidgetId === widget.id}
+              caption={currentMedia?.caption}
+              senderName={currentMedia?.senderName}
+            />
+          ))}
+        </View>
+      )}
+
+      {/* Edit Mode Controls */}
+      {editMode && (
+        <View style={styles.editModeBar}>
+          <TouchableOpacity 
+            style={styles.editModeButton}
+            onPress={() => {
+              setEditMode(false);
+              setSelectedWidgetId(undefined);
+              play();
+            }}
+          >
+            <Ionicons name="close" size={24} color={colors.text} />
+            <Text style={styles.editModeText}>Cancel</Text>
+          </TouchableOpacity>
+          
+          <Text style={styles.editModeTitle}>Edit Widgets</Text>
+          
+          <TouchableOpacity 
+            style={styles.editModeButton}
+            onPress={() => setShowWidgetEditor(true)}
+          >
+            <Ionicons name="settings" size={24} color={colors.text} />
+            <Text style={styles.editModeText}>Settings</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={[styles.editModeButton, { backgroundColor: colors.primary }]}
+            onPress={handleSaveWidgets}
+          >
+            <Ionicons name="checkmark" size={24} color="#FFF" />
+            <Text style={[styles.editModeText, { color: '#FFF' }]}>Done</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Edit Mode Instructions */}
+      {editMode && !showWidgetEditor && (
+        <View style={styles.editInstructions}>
+          <Text style={styles.editInstructionsText}>
+            Drag widgets to reposition • Drag corner to resize
+          </Text>
+        </View>
+      )}
+
+      {/* Widget Editor Modal */}
+      <WidgetEditor
+        visible={showWidgetEditor}
+        widgets={widgets}
+        selectedWidgetId={selectedWidgetId}
+        onClose={() => setShowWidgetEditor(false)}
+        onUpdateWidget={handleUpdateWidget}
+        onAddWidget={handleAddWidget}
+        onDeleteWidget={handleDeleteWidget}
+        onSave={handleSaveWidgets}
       />
-
-      {/* Clock Overlay */}
-      {slideshowSettings.showClock && !showControls && (
-        <ClockOverlay
-          position={slideshowSettings.clockPosition}
-          format={slideshowSettings.clockFormat}
-          showDate
-        />
-      )}
-
-      {/* Weather Overlay */}
-      {slideshowSettings.showWeather && !showControls && (
-        <WeatherOverlay
-          position={slideshowSettings.weatherPosition}
-          unit={slideshowSettings.weatherUnit}
-        />
-      )}
-
-      {/* Caption Overlay */}
-      {slideshowSettings.showCaptions && !showControls && currentMedia && (
-        <CaptionOverlay
-          media={currentMedia}
-          position={slideshowSettings.captionPosition}
-          size={slideshowSettings.captionSize}
-          showSender={!frameSettings.hidePhotoInfo}
-        />
-      )}
 
       {/* Cast Banner - shown when casting */}
       {isCasting && showControls && (
@@ -471,6 +610,18 @@ export function SlideshowScreen() {
         message={currentLiveMessage}
         onExpire={() => setCurrentLiveMessage(null)}
       />
+
+      {/* Floating Message FAB - Always visible */}
+      <TouchableOpacity
+        style={styles.messageFab}
+        onPress={() => {
+          pause();
+          navigation.navigate('SendMessage');
+        }}
+        activeOpacity={0.8}
+      >
+        <Ionicons name="chatbubble-ellipses" size={28} color={colors.text} />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -583,5 +734,65 @@ const createStyles = (colors: any) => StyleSheet.create({
     height: '100%',
     backgroundColor: colors.primary,
     borderRadius: 2,
+  },
+  messageFab: {
+    position: 'absolute',
+    bottom: 100,
+    right: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 15,
+  },
+  editModeBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(0, 0, 0, 0.85)',
+    paddingTop: Platform.OS === 'android' ? SPACING.xl : SPACING.md,
+    paddingHorizontal: SPACING.md,
+    paddingBottom: SPACING.md,
+    zIndex: 30,
+  },
+  editModeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: 8,
+    gap: 6,
+  },
+  editModeText: {
+    color: colors.text,
+    fontSize: FONT_SIZES.sm,
+    fontWeight: '600',
+  },
+  editModeTitle: {
+    color: colors.text,
+    fontSize: FONT_SIZES.lg,
+    fontWeight: '700',
+  },
+  editInstructions: {
+    position: 'absolute',
+    bottom: SPACING.xl,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 25,
+  },
+  editInstructionsText: {
+    color: colors.text,
+    fontSize: FONT_SIZES.sm,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+    borderRadius: 20,
   },
 });

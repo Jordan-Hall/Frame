@@ -31,6 +31,11 @@
 - ✅ Web upload server (runs on Frame device)
 - ✅ Works on Android, Android TV, and Web
 - ✅ Secure key storage
+- ✅ **Local P2P Server** (localP2PServer.ts) - HTTP server with long-polling
+- ✅ **P2P Network Foundation** (p2pNetwork.ts) - Peer ID-based addressing
+- ✅ Dynamic IP detection (no hardcoded IPs)
+- ✅ Invite code validation and frame discovery
+- ⏳ Full libp2p integration (cross-network P2P)
 
 ### 4. Customization
 - ✅ 6 color themes (Purple, Blue, Green, Orange, Pink, Teal)
@@ -142,23 +147,55 @@ Frame App
 │   ├── Connect (device pairing)
 │   └── Web Upload (server management)
 ├── Services
-│   ├── P2P Service (E2E encrypted transfers)
-│   ├── Web Server (HTTP upload interface)
-│   ├── Media Storage (permanent file management)
-│   ├── Chromecast (casting support)
-│   ├── Privacy (encryption, secure storage)
-│   └── Weather (overlay data)
+│   ├── localP2PServer (HTTP server for local network P2P)
+│   ├── p2pNetwork (Peer ID-based cross-network P2P foundation)
+│   ├── inviteCodeService (Frame discovery & invite validation)
+│   ├── liveMessageService (Live messaging with TTS)
+│   ├── p2pService (E2E encrypted transfers)
+│   ├── mediaStorageService (permanent file management)
+│   ├── chromecastService (casting support)
+│   ├── privacyService (encryption, secure storage)
+│   └── weatherService (overlay data)
+├── Hooks
+│   ├── useSlideshow (playback logic)
+│   ├── useGestures (swipe, tap, etc.)
+│   ├── useTVDetection (remote control)
+│   ├── useNetworkMonitor (real-time connectivity)
+│   └── useChromecast (casting)
 ├── Components
 │   ├── Media Viewer (photos & videos)
-│   ├── Overlays (clock, weather, captions)
+│   ├── Overlays (clock, weather, captions, live messages)
 │   ├── Controls (playback, navigation)
 │   └── UI Elements (cards, buttons, etc.)
-└── Hooks
-    ├── useSlideshow (playback logic)
-    ├── useGestures (swipe, tap, etc.)
-    ├── useTVDetection (remote control)
-    └── useChromecast (casting)
+└── Utils
+    ├── network (IP detection, connectivity)
+    └── encryption (E2E crypto helpers)
 ```
+
+### P2P Architecture
+
+Two P2P approaches are available:
+
+**1. Local Network (localP2PServer.ts)**
+- HTTP server with react-native-http-bridge-refurbished
+- Long-polling for real-time updates (WebSocket alternative)
+- Dynamic IP detection - works on any local network
+- Best for: Same WiFi network, web browser access
+
+**2. Cross-Network (p2pNetwork.ts - Foundation)**
+- Peer ID addressing (no hardcoded IPs)
+- Ready for libp2p integration
+- Circuit relay support structure
+- Best for: Different locations, NAT traversal
+
+**Future: Full libp2p Integration**
+```bash
+npm install libp2p @libp2p/webrtc react-native-webrtc @libp2p/circuit-relay-v2
+```
+- WebRTC transport (works with React Native)
+- Circuit relay for NAT traversal
+- DHT for peer discovery
+- See: https://github.com/ipfs-shipyard/js-libp2p-react-native
 
 ## Platform Support
 

@@ -1,4 +1,4 @@
-import type { SlideshowSettings, FrameSettings, GestureSettings, AccessibilitySettings, Theme } from '../types';
+import type { SlideshowSettings, FrameSettings, GestureSettings, AccessibilitySettings, Theme, ConnectionApprovalSettings } from '../types';
 
 // Theme presets - matching the themes from FrameProfileScreen
 export const THEME_PRESETS: Theme[] = [
@@ -257,13 +257,50 @@ export const DEFAULT_SLIDESHOW_SETTINGS: SlideshowSettings = {
   captionPosition: 'bottom',
   captionSize: 'medium',
 
-  // Overlay settings
+  // Overlay settings (legacy)
   showClock: true,
   clockPosition: 'top-right',
   clockFormat: '12h',
   showWeather: false,
   weatherPosition: 'top-left',
   weatherUnit: 'fahrenheit',
+
+  // Widget system
+  widgets: [
+    {
+      id: 'default-clock',
+      type: 'clock',
+      enabled: true,
+      x: 85,
+      y: 5,
+      width: 15,
+      height: 10,
+      settings: { clockFormat: '12h', showDate: true },
+      opacity: 0.9,
+    },
+    {
+      id: 'default-weather',
+      type: 'weather',
+      enabled: false,
+      x: 5,
+      y: 5,
+      width: 20,
+      height: 12,
+      settings: { weatherUnit: 'fahrenheit', showForecast: true },
+      opacity: 0.9,
+    },
+    {
+      id: 'default-caption',
+      type: 'caption',
+      enabled: true,
+      x: 5,
+      y: 88,
+      width: 90,
+      height: 10,
+      settings: { showSender: true },
+      opacity: 0.8,
+    },
+  ],
 
   // Advanced
   brightness: 100,
@@ -280,6 +317,7 @@ export const DEFAULT_FRAME_SETTINGS: FrameSettings = {
 
   // Display
   orientation: 'auto',
+  lockOrientation: false,
   screenTimeout: 0,
 
   // Schedule
@@ -329,6 +367,17 @@ export const DEFAULT_ACCESSIBILITY_SETTINGS: AccessibilitySettings = {
   boldText: false,
   buttonShapes: false,
   increaseContrast: false,
+};
+
+export const DEFAULT_CONNECTION_APPROVAL_SETTINGS: ConnectionApprovalSettings = {
+  requireApproval: true,
+  approvalMethod: 'simple',
+  approvalPin: undefined,
+  requestExpirationHours: 24,
+  autoRejectExpired: true,
+  notifyOnRequest: true,
+  notifySound: true,
+  notifyVibration: true,
 };
 
 export const TRANSITION_OPTIONS = [
@@ -394,6 +443,11 @@ export const STORAGE_KEYS = {
   WEATHER_LOCATION: '@frame/weather_location',
   CLOUD_ACCOUNTS: '@frame/cloud_accounts',
   NOTIFICATIONS: '@frame/notifications',
+  // Connection approval system
+  TRUSTED_DEVICES: '@frame/trusted_devices',
+  BLOCKED_DEVICES: '@frame/blocked_devices',
+  CONNECTION_HISTORY: '@frame/connection_history',
+  CONNECTION_APPROVAL_SETTINGS: '@frame/connection_approval_settings',
   // Legacy key for backwards compatibility
   SETTINGS: '@frame/settings',
 };

@@ -268,17 +268,16 @@ return JSON.parse(decrypted);
 
 ### Current Limitations
 
-1. **Web Server**:
+1. **Web Server (localP2PServer.ts)**:
    - Android/Android TV only (React Native limitation)
    - Requires local network
    - No remote access without port forwarding
    - Single server instance per device
 
-2. **P2P**:
-   - Devices must be on same network
-   - No automatic device discovery (manual pairing)
-   - Key exchange requires QR code scanning
-   - No multi-device synchronization
+2. **P2P Network (p2pNetwork.ts)**:
+   - Currently a foundation for libp2p integration
+   - Full cross-network support requires libp2p packages
+   - Requires relay server for NAT traversal across networks
 
 3. **Encryption**:
    - Symmetric encryption (simplified implementation)
@@ -287,13 +286,35 @@ return JSON.parse(decrypted);
 
 ### Future Enhancements
 
-- [ ] WebRTC for true P2P (works across networks)
+- [x] HTTP server for local network (localP2PServer.ts)
+- [x] Peer ID based addressing (p2pNetwork.ts)
+- [ ] Full libp2p integration for cross-network P2P
+- [ ] WebRTC for browser-to-app communication
+- [ ] Circuit relay for NAT traversal
 - [ ] Asymmetric encryption with perfect forward secrecy
 - [ ] Automatic local network device discovery
 - [ ] Multi-device synchronization
 - [ ] Background photo sync
 - [ ] Bluetooth fallback for pairing
 - [ ] Cloud backup (optional, encrypted)
+
+## libp2p Integration (Future)
+
+For true cross-network P2P (devices in different locations), use libp2p:
+
+```bash
+# Install libp2p with React Native support
+npm install libp2p @libp2p/webrtc @libp2p/websockets @libp2p/circuit-relay-v2
+npm install react-native-webrtc
+```
+
+libp2p provides:
+- **Peer IDs**: No hardcoded IP addresses
+- **WebRTC transport**: Works with React Native via react-native-webrtc
+- **Circuit relay**: NAT traversal for devices behind routers
+- **Encryption**: Noise protocol for secure connections
+
+See: https://github.com/ipfs-shipyard/js-libp2p-react-native
 
 ## Troubleshooting
 

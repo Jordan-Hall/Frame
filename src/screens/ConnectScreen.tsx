@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -16,7 +16,8 @@ import { RootStackParamList } from '../types';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS, SERVER_PORT } from '../constants';
 import { Card, Button, ConnectionQRCode, SettingsItem, QRScanner, ConnectionStatusIndicator } from '../components';
 import { getDeviceInfo, checkNetworkConnectivity, getConnectionUrl } from '../utils/network';
-import { initializeP2PService, registerPeer, removePeer } from '../services';
+import { initializeP2PService, registerPeer, removePeer, validateInviteCode, registerDiscoveredFrame, registerSelfAsFrame, getLocalServerUrl } from '../services';
+import { useNetworkMonitor, useConnectionHealthMonitor } from '../hooks/useNetworkMonitor';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -26,21 +27,40 @@ export function ConnectScreen() {
     useAppStore();
 
   const [isLoading, setIsLoading] = useState(false);
-  const [networkStatus, setNetworkStatus] = useState<{
-    isConnected: boolean;
-    isWifi: boolean;
-    ipAddress: string | null;
-  }>({ isConnected: false, isWifi: false, ipAddress: null });
   const [manualAddress, setManualAddress] = useState('');
   const [showScanner, setShowScanner] = useState(false);
+  const [localServerUrl, setLocalServerUrl] = useState<string | null>(null);
+
+  // Real-time network monitoring (Issue #5 fix)
+  const { networkState, refresh: refreshNetwork } = useNetworkMonitor({
+    pollInterval: 5000,
+    onStatusChange: (status) => {
+      if (!status.isConnected) {
+        // Network lost - show notification
+        console.log('Network connection lost');
+      } else {
+        // Network restored
+        console.log('Network connection restored');
+      }
+    },
+  });
+
+  // Connection health monitoring
+  const { getDeviceHealth, disconnectInactiveDevices } = useConnectionHealthMonitor({
+    inactivityThreshold: 30000,
+  });
+
+  // Use network state from monitor or fallback to manual check
+  const networkStatus = {
+    isConnected: networkState.isConnected,
+    isWifi: networkState.isWifi,
+    ipAddress: networkState.ipAddress,
+  };
 
   const loadDeviceInfo = async () => {
     setIsLoading(true);
     try {
-      const [info, network] = await Promise.all([
-        getDeviceInfo(),
-        checkNetworkConnectivity(),
-      ]);
+      const info = await getDeviceInfo();
 
       // Preserve existing device ID if we have one
       if (deviceInfo?.id) {
@@ -48,7 +68,22 @@ export function ConnectScreen() {
       }
 
       setDeviceInfo(info);
-      setNetworkStatus(network);
+
+      setLocalServerUrl(getLocalServerUrl());
+
+      // Refresh network state
+      await refreshNetwork();
+
+      // Register self as frame if in frame mode with valid invite code
+      if (appMode === 'frame' && frameSettings.inviteCode && networkState.ipAddress) {
+        await registerSelfAsFrame(
+          info.id,
+          frameSettings.name,
+          frameSettings.inviteCode,
+          networkState.ipAddress,
+          info.port || SERVER_PORT
+        );
+      }
     } catch (error) {
       console.error('Failed to load device info:', error);
     } finally {
@@ -59,6 +94,19 @@ export function ConnectScreen() {
   useEffect(() => {
     loadDeviceInfo();
   }, []);
+
+  // Re-register when mode or settings change
+  useEffect(() => {
+    if (appMode === 'frame' && frameSettings.inviteCode && networkState.ipAddress && deviceInfo) {
+      registerSelfAsFrame(
+        deviceInfo.id,
+        frameSettings.name,
+        frameSettings.inviteCode,
+        networkState.ipAddress,
+        deviceInfo.port || SERVER_PORT
+      );
+    }
+  }, [appMode, frameSettings.inviteCode, frameSettings.name, networkState.ipAddress]);
 
   const handleQRScan = async (data: string) => {
     setShowScanner(false);
@@ -123,35 +171,77 @@ export function ConnectScreen() {
 
       if (!connectionInfo) {
         Alert.alert('Error', 'Failed to initialize connection service');
+        setIsLoading(false);
         return;
       }
 
       // Validate invite code if provided
-      // In a real implementation, this would verify the code with the remote device
       if (inviteCode) {
-        // TODO: Add actual invite code validation logic
-        console.log('Connecting with invite code:', inviteCode);
+        const validation = await validateInviteCode(inviteCode);
+
+        if (!validation.valid) {
+          Alert.alert(
+            'Invalid Invite Code',
+            validation.error || 'The invite code could not be validated. Please check and try again.'
+          );
+          setIsLoading(false);
+          return;
+        }
+
+        // Register the discovered frame for future connections
+        if (validation.frame) {
+          await registerDiscoveredFrame({
+            ...validation.frame,
+            ipAddress: address,
+            port,
+            lastSeen: Date.now(),
+          });
+        }
+
+        console.log('Invite code validated successfully:', inviteCode);
       }
 
-      // Register the peer (in a real implementation, this would involve handshaking)
+      const connectUrl = `${getConnectionUrl(address, port)}/api/connect`;
+      const payload = {
+        deviceId: connectionInfo.deviceId,
+        deviceName: connectionInfo.deviceName || deviceInfo?.name || 'Frame Device',
+        ipAddress: connectionInfo.localIp || networkStatus.ipAddress || '',
+        inviteCode,
+      };
+
+      const response = await fetch(connectUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || 'Connection request failed');
+      }
+
+      // Register the peer locally (handshake is handled by the frame server)
       await registerPeer({
         localIp: address,
         port,
-        deviceId: `manual-${Date.now()}`,
+        deviceId: payload.deviceId,
         deviceName: deviceName || `Frame at ${address}`,
         publicKey: '', // Would be exchanged during handshake
       });
 
       Alert.alert(
-        'Connection Initiated',
+        'Connection Request Sent',
         inviteCode
-          ? `Connecting to ${address}:${port} with invite code. The device owner will receive your request.`
-          : `Attempting to connect to ${address}:${port}. The device owner will need to approve your connection request.`,
+          ? `Request sent to ${address}:${port}. The device owner will receive your approval request.`
+          : `Request sent to ${address}:${port}. The device owner will need to approve your connection.`,
         [{ text: 'OK' }]
       );
       setManualAddress('');
     } catch (error) {
-      Alert.alert('Error', 'Failed to connect. Please check the address and try again.');
+      Alert.alert(
+        'Error',
+        'Failed to connect. Please check the address and ensure the Frame is online and connected to the same network.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -175,9 +265,9 @@ export function ConnectScreen() {
     await handleConnectToAddress(address, port);
   };
 
-  const connectionUrl = deviceInfo?.ipAddress
+  const connectionUrl = localServerUrl || (deviceInfo?.ipAddress
     ? getConnectionUrl(deviceInfo.ipAddress, deviceInfo.port)
-    : '';
+    : '');
 
   return (
     <ScrollView
@@ -335,6 +425,20 @@ export function ConnectScreen() {
             onClose={() => setShowScanner(false)}
             onScan={handleQRScan}
           />
+
+          <Card style={styles.manualCard}>
+            <Text style={styles.cardTitle}>Bluetooth Pairing</Text>
+            <Text style={styles.cardDescription}>
+              Pair with a nearby Frame device over Bluetooth to send photos and messages locally.
+            </Text>
+            <Button
+              title="Open Bluetooth Pairing"
+              onPress={() => navigation.navigate('BluetoothPairing')}
+              variant="secondary"
+              icon={<Ionicons name="bluetooth" size={20} color={COLORS.text} />}
+              style={styles.scanButton}
+            />
+          </Card>
         </>
       )}
 

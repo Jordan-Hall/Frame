@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
-import { WeatherData, WeatherCondition } from '../types';
+import { WeatherData, WeatherCondition, WeatherForecastItem } from '../types';
 import { STORAGE_KEYS, WEATHER_API_URL } from '../constants';
 
 interface WeatherApiResponse {
@@ -8,6 +8,11 @@ interface WeatherApiResponse {
     temperature_2m: number;
     relative_humidity_2m: number;
     weather_code: number;
+  };
+  hourly?: {
+    time: string[];
+    temperature_2m: number[];
+    weather_code: number[];
   };
 }
 
@@ -47,6 +52,29 @@ const WEATHER_ICONS: Record<WeatherCondition, string> = {
   'stormy': '⛈️',
   'foggy': '🌫️',
   'windy': '💨',
+};
+
+const WEATHER_DESCRIPTIONS: Record<WeatherCondition, string> = {
+  'sunny': 'Clear skies',
+  'partly-cloudy': 'Partly cloudy',
+  'cloudy': 'Cloudy',
+  'rainy': 'Rain expected',
+  'snowy': 'Snow expected',
+  'stormy': 'Storms expected',
+  'foggy': 'Foggy conditions',
+  'windy': 'Windy conditions',
+};
+
+// Weather conditions ordered by severity/priority for change detection
+const WEATHER_PRIORITY: Record<WeatherCondition, number> = {
+  'stormy': 5,
+  'snowy': 4,
+  'rainy': 3,
+  'foggy': 2,
+  'cloudy': 1,
+  'partly-cloudy': 1,
+  'windy': 1,
+  'sunny': 0,
 };
 
 class WeatherService {
@@ -135,7 +163,8 @@ class WeatherService {
       const location = await this.getCurrentLocation();
       if (!location) return this.cachedWeather;
 
-      const url = `${WEATHER_API_URL}?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m,relative_humidity_2m,weather_code`;
+      // Request current weather + 24-hour forecast
+      const url = `${WEATHER_API_URL}?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m,weather_code&forecast_hours=24`;
 
       const response = await fetch(url);
       if (!response.ok) throw new Error('Weather API request failed');
@@ -147,6 +176,23 @@ class WeatherService {
       // Get location name
       const locationName = await this.getLocationName(location.latitude, location.longitude);
 
+      // Parse hourly forecast
+      const forecast: WeatherForecastItem[] = [];
+      if (data.hourly) {
+        for (let i = 0; i < data.hourly.time.length && i < 24; i++) {
+          const hourCondition = WEATHER_CODE_MAP[data.hourly.weather_code[i]] || 'cloudy';
+          forecast.push({
+            time: new Date(data.hourly.time[i]),
+            temperature: Math.round(data.hourly.temperature_2m[i]),
+            condition: hourCondition,
+            icon: WEATHER_ICONS[hourCondition],
+          });
+        }
+      }
+
+      // Find next major weather change
+      const nextChange = this.findNextMajorChange(condition, forecast);
+
       const weather: WeatherData = {
         location: locationName,
         temperature: Math.round(data.current.temperature_2m),
@@ -154,6 +200,8 @@ class WeatherService {
         humidity: data.current.relative_humidity_2m,
         icon: WEATHER_ICONS[condition],
         updatedAt: Date.now(),
+        forecast,
+        nextChange,
       };
 
       // Cache the weather data
@@ -165,6 +213,29 @@ class WeatherService {
       console.error('Failed to fetch weather:', error);
       return this.cachedWeather;
     }
+  }
+
+  private findNextMajorChange(
+    currentCondition: WeatherCondition,
+    forecast: WeatherForecastItem[]
+  ): WeatherData['nextChange'] {
+    const currentPriority = WEATHER_PRIORITY[currentCondition];
+    
+    for (const item of forecast) {
+      const itemPriority = WEATHER_PRIORITY[item.condition];
+      // Report change if it's a significant weather shift (different condition type)
+      // Prioritize worsening weather (storms, rain, snow) or significant improvement
+      if (item.condition !== currentCondition && Math.abs(itemPriority - currentPriority) >= 1) {
+        return {
+          time: item.time,
+          condition: item.condition,
+          icon: item.icon,
+          description: WEATHER_DESCRIPTIONS[item.condition],
+        };
+      }
+    }
+    
+    return undefined;
   }
 
   private async getLocationName(latitude: number, longitude: number): Promise<string> {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -12,11 +12,22 @@ import { initializeSoundEffects, setSoundEffectsEnabled } from './src/services/s
 import { initializeImageCache } from './src/services/imageCacheService';
 import { initializeExternalStorage } from './src/services/externalStorageService';
 import { setHapticsEnabled } from './src/services/hapticsService';
+import { startLocalServer, stopLocalServer } from './src/services';
+import { getDeviceInfo } from './src/utils/network';
 import { useConnectionNotifications } from './src/hooks/useConnectionNotifications';
 import { COLORS } from './src/constants';
 
 function AppContent() {
-  const { isInitialized, loadFromStorage, accessibilitySettings } = useAppStore();
+  const {
+    isInitialized,
+    loadFromStorage,
+    accessibilitySettings,
+    appMode,
+    frameSettings,
+    deviceInfo,
+    setDeviceInfo,
+    addPendingConnection,
+  } = useAppStore();
   const [isLoading, setIsLoading] = useState(true);
 
   // Monitor connection requests and show approval notifications
@@ -42,6 +53,72 @@ function AppContent() {
 
     initialize();
   }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const ensureLocalServer = async () => {
+      if (appMode !== 'frame') {
+        stopLocalServer();
+        return;
+      }
+
+      if (Platform.OS === 'web') {
+        // Local HTTP server is not available on web
+        return;
+      }
+
+      let info = deviceInfo;
+      if (!info) {
+        try {
+          info = await getDeviceInfo();
+          if (isMounted && info) {
+            setDeviceInfo(info);
+          }
+        } catch (error) {
+          console.error('Failed to get device info for local server:', error);
+          return;
+        }
+      }
+
+      if (!info) return;
+
+      await startLocalServer({
+        frameId: info.id,
+        frameName: frameSettings.name,
+        inviteCode: frameSettings.inviteCode || '',
+        requireApproval: !!frameSettings.requireApproval,
+        onConnectionRequest: (request) => {
+          addPendingConnection({
+            deviceId: request.deviceId,
+            deviceName: request.deviceName,
+            type: 'wifi',
+            address: request.ipAddress || '',
+          });
+        },
+        onError: (error) => {
+          console.error('Local connection server error:', error);
+        },
+      });
+    };
+
+    ensureLocalServer();
+
+    return () => {
+      isMounted = false;
+      if (appMode === 'frame') {
+        stopLocalServer();
+      }
+    };
+  }, [
+    appMode,
+    frameSettings.name,
+    frameSettings.inviteCode,
+    frameSettings.requireApproval,
+    deviceInfo?.id,
+    addPendingConnection,
+    setDeviceInfo,
+  ]);
 
   // Initialize accessibility features after loading settings
   useEffect(() => {

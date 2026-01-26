@@ -3,11 +3,19 @@
  *
  * Handles real-time messages sent to the frame during slideshows.
  * Messages appear as overlays and can be read aloud with text-to-speech.
+ * 
+ * Note: Server integration temporarily disabled for debugging.
  */
 
 import { Platform } from 'react-native';
 import * as Speech from 'expo-speech';
 import { LiveMessage } from '../types';
+
+// Temporary stubs while investigating runtime error
+const isLocalServerRunning = () => false;
+const getLocalServerUrl = () => null;
+const startLocalServer = async () => null;
+const stopLocalServer = async () => {};
 
 // Message listeners
 type MessageListener = (message: LiveMessage) => void;
@@ -19,6 +27,47 @@ const activeMessages: Map<string, LiveMessage> = new Map();
 // Message queue for sequential display
 const messageQueue: LiveMessage[] = [];
 let isProcessingQueue = false;
+
+// Server session
+let serverSessionId: string | null = null;
+
+/**
+ * Initialize live messaging server
+ * Call this when starting a slideshow or enabling live messages
+ */
+export async function initializeLiveMessaging(frameInfo: {
+  frameId: string;
+  frameName: string;
+  inviteCode: string;
+}): Promise<string | null> {
+  // Temporarily disabled - return null
+  console.log('Live messaging server temporarily disabled');
+  return null;
+}
+
+/**
+ * Stop live messaging server
+ */
+export function stopLiveMessaging(): void {
+  stopLocalServer();
+  serverSessionId = null;
+}
+
+/**
+ * Check if live messaging is active
+ */
+export function isLiveMessagingActive(): boolean {
+  return isLocalServerRunning();
+}
+
+/**
+ * Get the live messaging URL
+ */
+export function getLiveMessagingUrl(): string | null {
+  const baseUrl = getLocalServerUrl();
+  if (!baseUrl) return null;
+  return `${baseUrl}/live?session=${serverSessionId || 'default'}`;
+}
 
 /**
  * Subscribe to live messages
@@ -160,27 +209,27 @@ export function clearAllMessages(): void {
 
 /**
  * Generate QR code data for sending messages
+ * Returns a direct URL so phone cameras can open it automatically
  */
 export function generateMessageQRData(frameInfo: {
   deviceId: string;
   deviceName: string;
   sessionId: string;
 }): string {
-  const qrData = {
-    type: 'frame-send-message',
-    version: 1,
-    frameId: frameInfo.deviceId,
-    frameName: frameInfo.deviceName,
-    sessionId: frameInfo.sessionId,
-    messageUrl: `frame://message/${frameInfo.sessionId}`,
-    timestamp: Date.now(),
-  };
-
-  return JSON.stringify(qrData);
+  // Use the actual server URL - returns a plain URL for direct browser opening
+  const serverUrl = getLocalServerUrl();
+  if (serverUrl) {
+    // Return just the URL - phone cameras will auto-open this in browser
+    return `${serverUrl}/live?session=${frameInfo.sessionId}&frame=${encodeURIComponent(frameInfo.deviceName)}`;
+  }
+  
+  // Fallback to deep link if server not running
+  return `frame://message/${frameInfo.sessionId}`;
 }
 
 /**
  * Parse message QR data
+ * Supports both direct URL format and legacy JSON format
  */
 export function parseMessageQRData(qrString: string): {
   frameId: string;
@@ -189,6 +238,31 @@ export function parseMessageQRData(qrString: string): {
   messageUrl: string;
 } | null {
   try {
+    // Check if it's a direct URL (new format)
+    if (qrString.startsWith('http://') || qrString.startsWith('https://')) {
+      const url = new URL(qrString);
+      const sessionId = url.searchParams.get('session') || '';
+      const frameName = url.searchParams.get('frame') || 'Frame';
+      return {
+        frameId: '',
+        frameName: decodeURIComponent(frameName),
+        sessionId,
+        messageUrl: qrString,
+      };
+    }
+    
+    // Check if it's a deep link
+    if (qrString.startsWith('frame://message/')) {
+      const sessionId = qrString.replace('frame://message/', '');
+      return {
+        frameId: '',
+        frameName: 'Frame',
+        sessionId,
+        messageUrl: qrString,
+      };
+    }
+
+    // Try parsing as JSON (legacy format)
     const data = JSON.parse(qrString);
 
     if (data.type !== 'frame-send-message') {
@@ -208,12 +282,17 @@ export function parseMessageQRData(qrString: string): {
 
 /**
  * Generate web interface HTML for sending messages
+ * Note: This is now served directly by the local P2P server at /live endpoint
+ * This function is kept for backwards compatibility or offline generation
  */
 export function generateMessageWebInterface(frameInfo: {
   deviceId: string;
   deviceName: string;
   sessionId: string;
+  serverUrl?: string;
 }): string {
+  const apiUrl = frameInfo.serverUrl || '';
+  
   return `
 <!DOCTYPE html>
 <html lang="en">
@@ -254,6 +333,21 @@ export function generateMessageWebInterface(frameInfo: {
     .frame-name {
       font-weight: bold;
       color: #6C63FF;
+    }
+    .live-badge {
+      display: inline-block;
+      background: #FF5252;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-left: 8px;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
     }
     .form-group {
       margin-bottom: 20px;
@@ -363,7 +457,7 @@ export function generateMessageWebInterface(frameInfo: {
 </head>
 <body>
   <div class="container">
-    <h1>💬 Send a Message</h1>
+    <h1>💬 Send a Message <span class="live-badge">● LIVE</span></h1>
     <p class="subtitle">to <span class="frame-name">${frameInfo.deviceName}</span></p>
 
     <form id="messageForm">
@@ -402,6 +496,8 @@ export function generateMessageWebInterface(frameInfo: {
   </div>
 
   <script>
+    const API_URL = '${apiUrl}';
+    const SESSION_ID = '${frameInfo.sessionId}';
     let selectedEmoji = null;
 
     // Emoji selection
@@ -437,33 +533,49 @@ export function generateMessageWebInterface(frameInfo: {
         return;
       }
 
+      const btn = e.target.querySelector('.send-btn');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+
       try {
-        // Here we would send to the Frame via WebSocket or HTTP
-        // For now, simulate sending
-        showMessage('Sending message...', 'success');
+        const response = await fetch(API_URL + '/api/message', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: SESSION_ID,
+            senderName,
+            message,
+            emoji: selectedEmoji,
+            readAloud
+          })
+        });
 
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        showMessage('✓ Message sent successfully!', 'success');
-
-        // Reset form
-        document.getElementById('messageForm').reset();
-        charCount.textContent = '0';
-        selectedEmoji = null;
-        document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+        if (response.ok) {
+          showMessage('✓ Message sent successfully!', 'success');
+          // Reset form
+          document.getElementById('messageForm').reset();
+          charCount.textContent = '0';
+          selectedEmoji = null;
+          document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+        } else {
+          const error = await response.json();
+          showMessage(error.error || 'Failed to send message', 'error');
+        }
       } catch (error) {
-        showMessage('Failed to send message. Please try again.', 'error');
+        showMessage('Failed to send message. Make sure you are on the same network as the frame.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send Message';
       }
     });
 
     function showMessage(text, type) {
       const msg = document.getElementById('statusMessage');
       msg.textContent = text;
-      msg.className = \`message show \${type}\`;
-      setTimeout(() => {
-        msg.classList.remove('show');
-      }, type === 'success' ? 5000 : 3000);
+      msg.className = 'message show ' + type;
+      if (type === 'success') {
+        setTimeout(() => msg.classList.remove('show'), 5000);
+      }
     }
   </script>
 </body>
