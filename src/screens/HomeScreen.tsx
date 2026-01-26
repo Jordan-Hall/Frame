@@ -24,7 +24,7 @@ export function HomeScreen() {
   const navigation = useNavigation<NavigationProp>();
   const { isTV } = useTVDetection();
   const { colors } = useTheme();
-  const { albums, frameState, deviceInfo, pendingConnections, setCurrentAlbum } =
+  const { albums, frameState, deviceInfo, pendingConnections, setCurrentAlbum, moveAlbumToTrash } =
     useAppStore();
   const [networkInfo, setNetworkInfo] = useState<{
     isConnected: boolean;
@@ -63,6 +63,35 @@ export function HomeScreen() {
         navigation.navigate('PrivateAlbum');
         break;
     }
+  };
+
+  const handleAlbumMenu = (album: any) => {
+    Alert.alert(album.name, 'Choose an action', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'View Album', onPress: () => navigation.navigate('AlbumDetail', { albumId: album.id }) },
+      { text: 'Edit Album', onPress: () => navigation.navigate('EditAlbum', { albumId: album.id }) },
+      {
+        text: 'Move to Trash',
+        style: 'destructive',
+        onPress: () => {
+          Alert.alert(
+            'Move to Trash',
+            `Move "${album.name}" to trash? It will be deleted after 30 days.`,
+            [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Move to Trash',
+                style: 'destructive',
+                onPress: () => {
+                  moveAlbumToTrash(album.id);
+                  Alert.alert('Moved to Trash', 'Album will be permanently deleted in 30 days');
+                },
+              },
+            ]
+          );
+        },
+      },
+    ]);
   };
 
   return (
@@ -202,12 +231,13 @@ export function HomeScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.albumsScroll}
           >
-            {albums.slice(0, 5).map((album) => (
+            {albums.filter(a => !a.isTrashed).slice(0, 5).map((album) => (
               <AlbumCard
                 key={album.id}
                 album={album}
                 onPress={() => navigation.navigate('AlbumDetail', { albumId: album.id })}
                 onPlayPress={() => handleStartSlideshow(album.id)}
+                onMenuPress={() => handleAlbumMenu(album)}
                 isSelected={album.id === frameState.currentAlbumId}
                 size="medium"
               />

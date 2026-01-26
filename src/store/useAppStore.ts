@@ -32,6 +32,10 @@ interface AppState {
   addAlbum: (name: string) => Album;
   updateAlbum: (id: string, updates: Partial<Album>) => void;
   deleteAlbum: (id: string) => void;
+  moveAlbumToTrash: (id: string) => void;
+  restoreAlbumFromTrash: (id: string) => void;
+  permanentlyDeleteAlbum: (id: string) => void;
+  cleanupExpiredTrash: () => void;
   addPhotosToAlbum: (albumId: string, photos: MediaItem[]) => void;
   addMediaToAlbum: (albumId: string, media: MediaItem[]) => void;
   removePhotoFromAlbum: (albumId: string, photoId: string) => void;
@@ -165,10 +169,69 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   deleteAlbum: (id: string) => {
+    // Move to trash instead of immediate deletion
+    get().moveAlbumToTrash(id);
+  },
+
+  moveAlbumToTrash: (id: string) => {
+    const thirtyDaysFromNow = Date.now() + (30 * 24 * 60 * 60 * 1000);
+    set((state) => {
+      const newAlbums = state.albums.map((album) => {
+        if (album.id === id) {
+          return {
+            ...album,
+            isTrashed: true,
+            trashedAt: Date.now(),
+            deletesAt: thirtyDaysFromNow,
+          };
+        }
+        return album;
+      });
+      get().saveToStorage();
+      return { albums: newAlbums };
+    });
+  },
+
+  restoreAlbumFromTrash: (id: string) => {
+    set((state) => {
+      const newAlbums = state.albums.map((album) => {
+        if (album.id === id) {
+          return {
+            ...album,
+            isTrashed: false,
+            trashedAt: undefined,
+            deletesAt: undefined,
+          };
+        }
+        return album;
+      });
+      get().saveToStorage();
+      return { albums: newAlbums };
+    });
+  },
+
+  permanentlyDeleteAlbum: (id: string) => {
     set((state) => {
       const newState = { albums: state.albums.filter((album) => album.id !== id) };
       get().saveToStorage();
       return newState;
+    });
+  },
+
+  cleanupExpiredTrash: () => {
+    const now = Date.now();
+    set((state) => {
+      const newAlbums = state.albums.filter((album) => {
+        // Remove albums that have been in trash for more than 30 days
+        if (album.isTrashed && album.deletesAt && album.deletesAt < now) {
+          return false;
+        }
+        return true;
+      });
+      if (newAlbums.length !== state.albums.length) {
+        get().saveToStorage();
+      }
+      return { albums: newAlbums };
     });
   },
 

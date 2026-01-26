@@ -15,6 +15,7 @@ interface AlbumCardProps {
   album: Album;
   onPress: () => void;
   onPlayPress?: () => void;
+  onMenuPress?: () => void;
   isSelected?: boolean;
   size?: 'small' | 'medium' | 'large';
 }
@@ -25,6 +26,7 @@ export function AlbumCard({
   album,
   onPress,
   onPlayPress,
+  onMenuPress,
   isSelected = false,
   size = 'medium',
 }: AlbumCardProps) {
@@ -61,6 +63,17 @@ export function AlbumCard({
             }}
           >
             <Ionicons name="play" size={24} color={COLORS.text} />
+          </TouchableOpacity>
+        )}
+        {onMenuPress && (
+          <TouchableOpacity
+            style={styles.menuButton}
+            onPress={(e) => {
+              e.stopPropagation?.();
+              onMenuPress();
+            }}
+          >
+            <Ionicons name="ellipsis-vertical" size={20} color={COLORS.text} />
           </TouchableOpacity>
         )}
         <View style={styles.photoCount}>
@@ -112,6 +125,17 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuButton: {
+    position: 'absolute',
+    top: SPACING.sm,
+    right: SPACING.sm,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: COLORS.overlay,
     alignItems: 'center',
     justifyContent: 'center',
   },

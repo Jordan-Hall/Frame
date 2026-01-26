@@ -23,7 +23,7 @@ export function AlbumDetailScreen() {
   const route = useRoute<RouteType>();
   const { albumId } = route.params;
 
-  const { albums, addPhotosToAlbum, removePhotoFromAlbum, setCurrentAlbum, deleteAlbum } =
+  const { albums, addPhotosToAlbum, removePhotoFromAlbum, setCurrentAlbum, moveAlbumToTrash, toggleHideMedia } =
     useAppStore();
   const album = albums.find((a) => a.id === albumId);
 
@@ -92,16 +92,37 @@ export function AlbumDetailScreen() {
 
   const handleDeleteAlbum = () => {
     Alert.alert(
-      'Delete Album',
-      'Are you sure you want to delete this album? This cannot be undone.',
+      'Move to Trash',
+      'This album will be moved to trash and deleted after 30 days.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Delete',
+          text: 'Move to Trash',
           style: 'destructive',
           onPress: () => {
-            deleteAlbum(albumId);
+            moveAlbumToTrash(albumId);
             navigation.goBack();
+            Alert.alert('Moved to Trash', 'Album will be permanently deleted in 30 days');
+          },
+        },
+      ]
+    );
+  };
+
+  const handleHideSelected = () => {
+    Alert.alert(
+      'Hide Photos',
+      `Hide ${selectedPhotos.size} photo(s)? Hidden photos won't appear in slideshows but can be viewed from settings.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Hide',
+          onPress: () => {
+            selectedPhotos.forEach((photoId) => {
+              toggleHideMedia(albumId, photoId);
+            });
+            setSelectedPhotos(new Set());
+            setIsSelecting(false);
           },
         },
       ]
@@ -120,7 +141,14 @@ export function AlbumDetailScreen() {
             Alert.alert(album.name, 'Choose an action', [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Edit Album', onPress: () => navigation.navigate('EditAlbum', { albumId }) },
-              { text: 'Delete Album', style: 'destructive', onPress: handleDeleteAlbum },
+              { text: 'Hide Selected Photos', onPress: () => {
+                if (selectedPhotos.size === 0) {
+                  setIsSelecting(true);
+                } else {
+                  handleHideSelected();
+                }
+              }},
+              { text: 'Move to Trash', style: 'destructive', onPress: handleDeleteAlbum },
             ]);
           },
         }}
@@ -161,6 +189,12 @@ export function AlbumDetailScreen() {
           <Text style={styles.selectionText}>
             {selectedPhotos.size} selected
           </Text>
+          <Button
+            title="Hide"
+            onPress={handleHideSelected}
+            variant="outline"
+            size="small"
+          />
           <Button
             title="Remove"
             onPress={handleDeleteSelected}

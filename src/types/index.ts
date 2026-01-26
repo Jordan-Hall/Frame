@@ -54,6 +54,10 @@ export interface Album {
   // Smart album features
   isSmartAlbum?: boolean;
   smartFilter?: SmartAlbumFilter;
+  // Trash system
+  isTrashed?: boolean;
+  trashedAt?: number;  // When moved to trash
+  deletesAt?: number;  // When it will be permanently deleted (30 days after trashedAt)
 }
 
 export interface SmartAlbumFilter {
