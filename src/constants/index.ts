@@ -394,3 +394,33 @@ export function formatInviteCode(code: string): string {
   if (code.length !== 8) return code;
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
+
+// Parse and validate invite code
+export function parseInviteCode(code: string): {
+  valid: boolean;
+  deviceId?: string;
+  deviceName?: string;
+} | null {
+  // Remove hyphens and convert to uppercase
+  const cleaned = code.toUpperCase().replace(/-/g, '');
+
+  if (cleaned.length !== 8) {
+    return null;
+  }
+
+  // Validate characters
+  const validChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (const char of cleaned) {
+    if (!validChars.includes(char)) {
+      return null;
+    }
+  }
+
+  // TODO: In production, this would validate against a database or lookup service
+  // For now, we return basic validation
+  return {
+    valid: true,
+    deviceId: cleaned,  // Use code as device ID for now
+    deviceName: 'Frame Device',  // Would be fetched from server/P2P
+  };
+}
