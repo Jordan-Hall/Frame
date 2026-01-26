@@ -24,8 +24,8 @@
 - [x] Message display animations (fade + slide)
 - [x] Text-to-speech for messages
 - [x] Message queue system (sequential display)
-- [ ] Zoom and pan controls for photos
-- [ ] Better video controls
+- [x] Zoom and pan controls for photos
+- [x] Better video controls
 
 ### Album Management
 - [x] Trash system with 30-day recovery
@@ -41,18 +41,19 @@
 - [x] Hide selected photos
 - [x] Un-hide photos view
 - [x] Photo search
-- [ ] Photo captions/descriptions
+- [x] Photo captions/descriptions
+- [x] Photo editing (crop, rotate, flip)
 - [ ] Edit photo metadata
 - [ ] Smart albums (auto-organize by date, location, people)
 
 ## 📱 Priority: Medium (Next 2-3 Weeks)
 
 ### Photo Editing
-- [ ] Crop photos
-- [ ] Rotate photos
+- [x] Crop photos
+- [x] Rotate photos
 - [ ] Basic filters (B&W, Sepia, etc.)
 - [ ] Brightness/Contrast adjustments
-- [ ] Save edited versions
+- [x] Save edited versions
 
 ### Onboarding
 - [ ] Welcome screen for new users
@@ -230,6 +231,10 @@
 - Smart albums (Favorites, Recent, Videos, Received)
 - Batch operations (favorite, hide, move, delete)
 - Statistics screen with insights
+- Photo editing (crop, rotate, flip)
+- Caption editing (inline with save/cancel)
+- Zoom and pan controls for photos
+- Advanced video player with controls
 
 ### In Progress (🚧)
 - QR + invite code validation
@@ -275,10 +280,10 @@
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 32
-**In Progress**: 2
-**Planned**: 66+
+**Completed**: 36
+**In Progress**: 0
+**Planned**: 64+
 
-**Completion Rate**: ~32%
+**Completion Rate**: ~36%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 3-5 weeks
