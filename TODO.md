@@ -32,10 +32,10 @@
 - [x] Hide images functionality
 - [x] Delete album from home screen
 - [x] Album menu (3-dot) working
+- [x] Trash view screen
+- [x] Restore from trash UI
+- [x] Empty trash manually
 - [ ] Bulk select and move to trash
-- [ ] Trash view screen
-- [ ] Restore from trash UI
-- [ ] Empty trash manually
 
 ### Photo Management
 - [x] Hide selected photos
@@ -259,19 +259,19 @@
    - SafeAreaView implementation ✅
    - Test on multiple devices (pending)
 
-5. **Trash management UI** 📋
-   - Trash view screen
-   - Restore from trash
-   - Empty trash option
+5. **Trash management UI** ✅
+   - Trash view screen ✅
+   - Restore from trash ✅
+   - Empty trash option ✅
 
 ---
 
 **Last Updated**: 2026-01-26
 **Total Features**: 100+
-**Completed**: 29
+**Completed**: 30
 **In Progress**: 2
-**Planned**: 69+
+**Planned**: 68+
 
-**Completion Rate**: ~29%
+**Completion Rate**: ~30%
 **Target for 1.0**: ~60% (Core features + Polish)
 **Estimated Time to 1.0**: 3-5 weeks
